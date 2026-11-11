@@ -5,8 +5,8 @@
 
 
 namespace Headlights {
-#define bin_HEADLIGHT_LEFT 0xA7E6EA53
-#define bin_HEADLIGHT_RIGHT 0xA532FC46
+constexpr auto bin_HEADLIGHT_LEFT = 0xA7E6EA53;
+constexpr auto bin_HEADLIGHT_RIGHT = 0xA532FC46;
 
     char** HEADLIGHTS_ptr;
 
@@ -58,6 +58,8 @@ namespace Headlights {
 
     void* FUN_00538df0 = (void*)0x00538df0; //1.0 shit
 
+    auto TrackPathManager__FindZone = (TrackPathZone* (__fastcall*)(DWORD TrackPathManager, DWORD edx, bVector2*, DWORD, void*))0x007f7920;
+    DWORD TheTrackPathManager;
 
     DWORD CRIoff_mOnLights = 0x5308;
     DWORD CRIoff_mBrokenLights = 0x530c;
@@ -71,6 +73,60 @@ namespace Headlights {
     DWORD CRIoff_terrainAdj = 0x4b8;
 
     DWORD RideInfoOff_VehType = 0xe44;
+
+    void Register() {
+        switch (CURRENT_GAME_VERSION) {
+        case UC_1_0:
+            //makeHeadlights
+            tMatrix__TransformPosition = reinterpret_cast<decltype(tMatrix__TransformPosition)>(0x007436f0); //__cdecl indeed
+            SDR__StartBatch = reinterpret_cast<decltype(SDR__StartBatch)>(0x0076d8f0);
+            SDR__SetTexture = reinterpret_cast<decltype(SDR__SetTexture)>(0x0076d870);
+            SDR__AddPoly = (void* (__fastcall*)(DWORD this_, DWORD unaff_edx, float* meshBuffer, float* matrix))0x007816d0;
+            SDR__EndBatch = (void* (__fastcall*)(DWORD this_))0x007a4970;
+            WWorldPos__FindClosestFace = reinterpret_cast<decltype(WWorldPos__FindClosestFace)>(0x008963c0);
+            normalizeVector_005d9950 = reinterpret_cast<decltype(normalizeVector_005d9950)>(0x005f3560);
+            WWorldPos__HeightAtPoint = reinterpret_cast<decltype(WWorldPos__HeightAtPoint)>(0x0088eb40);
+
+            //lightsUpdateReplacement
+            eReplacementTextures__constructor = (void* (__fastcall*)(void* this_, DWORD unaff, int*, DWORD))0x00a1f0d0;
+            eReplacementTextures__EntryHandle__SetNewNameHash = (void* (__fastcall*)(void* this_, DWORD unaff, DWORD))0x00539170;
+            GetCarTypeInfoFromHash = (char* (__cdecl*)(DWORD param))0x00843630;
+
+            //asm injector
+            //DAT_00b647ec = (float*)0x;
+            DrawAmbientShadow = (void*)0x00851d50;
+            FUN_00520d70 = (void*)0x00538e10;
+            FUN_00538df0 = (void*)0x00538df0;
+
+            TrackPathManager__FindZone = (TrackPathZone * (__fastcall*)(DWORD TrackPathManager, DWORD edx, bVector2*, DWORD, void*))0x00824540;
+            TheTrackPathManager = 0x1318e70;
+            break;
+        case UC_1_21:
+            //makeHeadlights
+            tMatrix__TransformPosition = reinterpret_cast<decltype(tMatrix__TransformPosition)>(0x0071b820); //__cdecl indeed
+            SDR__StartBatch = reinterpret_cast<decltype(SDR__StartBatch)>(0x00744290);
+            SDR__SetTexture = reinterpret_cast<decltype(SDR__SetTexture)>(0x00744220);
+            SDR__AddPoly = (void* (__fastcall*)(DWORD this_, DWORD unaff_edx, float* meshBuffer, float* matrix))0x00755d80;
+            SDR__EndBatch = (void* (__fastcall*)(DWORD this_))0x00777f80;
+            WWorldPos__FindClosestFace = reinterpret_cast<decltype(WWorldPos__FindClosestFace)>(0x00864ef0);
+            normalizeVector_005d9950 = reinterpret_cast<decltype(normalizeVector_005d9950)>(0x005d9950);
+            WWorldPos__HeightAtPoint = reinterpret_cast<decltype(WWorldPos__HeightAtPoint)>(0x0085e900);
+
+            //lightsUpdateReplacement
+            eReplacementTextures__constructor = (void* (__fastcall*)(void* this_, DWORD unaff, int*, DWORD))0x00521090;
+            eReplacementTextures__EntryHandle__SetNewNameHash = (void* (__fastcall*)(void* this_, DWORD unaff, DWORD))0x00521060;
+            GetCarTypeInfoFromHash = (char* (__cdecl*)(DWORD param))0x00817940;
+
+            //asm injector
+            //DAT_00b647ec = (float*)0x00b647ec;
+            DrawAmbientShadow = (void*)0x00825430;
+            FUN_00520d70 = (void*)0x00520d70;
+
+            TrackPathManager__FindZone = (TrackPathZone* (__fastcall*)(DWORD TrackPathManager, DWORD edx, bVector2*, DWORD, void*))0x007f7920;
+            TheTrackPathManager = 0x01845620;
+            break;
+        }
+    }
 
     void makeEPoly(float* mb) {
         mb[0] = 0.0f;//pos0 x,y,z,w
@@ -107,24 +163,24 @@ namespace Headlights {
 
     static const int headlightsRacer_grid_length = 10;
     static const int headlightsRacer_grid_width = 5;
-    static const float headlightsRacer_length = 25.0;
-    static const float headlightsRacer_widthMinFactor = 0.8;
-    static const float headlightsRacer_widthIncreaseFactor = 0.5;
+    static const float headlightsRacer_length = 25.0f;
+    static const float headlightsRacer_widthMinFactor = 0.8f;
+    static const float headlightsRacer_widthIncreaseFactor = 0.5f;
 
     static const int taillightsRacer_grid_length = 2;
     static const int taillightsRacer_grid_width = 3;
-    static const float taillightsRacer_length = 3.0;
-    static const float taillightsRacer_widthMinFactor = 1.7;
-    static const float taillightsRacer_widthIncreaseFactor = 0.0;
+    static const float taillightsRacer_length = 3.0f;
+    static const float taillightsRacer_widthMinFactor = 1.7f;
+    static const float taillightsRacer_widthIncreaseFactor = 0.0f;
 
     static const int headlightsTraffic_grid_length = 5;
     static const int headlightsTraffic_grid_width = 5;
-    static const float headlightsTraffic_length = 15.0;
-    static const float headlightsTraffic_widthMinFactor = 0.8;
-    static const float headlightsTraffic_widthIncreaseFactor = 0.5;
+    static const float headlightsTraffic_length = 15.0f;
+    static const float headlightsTraffic_widthMinFactor = 0.8f;
+    static const float headlightsTraffic_widthIncreaseFactor = 0.5f;
 
-    static const float lights_snapToGroundThresold = -0.1; //-0.05; -0.5; -1
-    static const float lights_snapToGroundBaseThresold = -1.5;
+    static const float lights_snapToGroundThresold = -0.1f; //-0.05; -0.5; -1
+    static const float lights_snapToGroundBaseThresold = -1.5f;
 
     void makeHeadlightsRacer(int CarRenderInfo, float* carPositionMatrix, float* matrix_6) {
         int color = hasXenonHeadlights(CarRenderInfo) ? 0x958680 : 0x809090; //BGR
@@ -154,7 +210,7 @@ namespace Headlights {
         WWorldPos__FindClosestFace((CarRenderInfo + 0x3f0), 0, 0, &bumperTip_bis, 1); // had *(int*)(CarRenderInfo + 0x4b8) instead of 0, it was causing the rays to tweak somehow
         float terrainHeight = WWorldPos__HeightAtPoint((CarRenderInfo + 0x3f0), 0, &bumperTip_bis); //-y, z, x !!!
 
-        float baseHeight = (terrainHeight - bumperTip.z > lights_snapToGroundBaseThresold) ? terrainHeight - bumperTip.z + 0.05 : 0.05;
+        float baseHeight = (terrainHeight - bumperTip.z > lights_snapToGroundBaseThresold) ? terrainHeight - bumperTip.z + 0.05f : 0.05f;
         //float baseHeight = *(float*)(CarRenderInfo + 0x378);
 
 
@@ -172,7 +228,7 @@ namespace Headlights {
                 x = *(float*)(CarRenderInfo + 0x380); //bounds max X
 
                 for (int i = 0; i < headlightsRacer_grid_length; i++) {
-                    u = 1.0 - j / (headlightsRacer_grid_width - 1.0); //causes wack ass shit tho
+                    u = 1.0f - j / (headlightsRacer_grid_width - 1.0f); //causes wack ass shit tho
                     position[i][j * 4 + 0] = x;
                     position[i][j * 4 + 1] = y + headlightsRacer_widthIncreaseFactor * x * y; //*(1+ 0.2*x*i)
                     position[i][j * 4 + 2] = baseHeight; //i*i
@@ -183,7 +239,7 @@ namespace Headlights {
                     tMatrix__TransformPosition(&position[i][j * 4], carPositionMatrix, &position[i][j * 4]);
 
                     x += headlightsRacer_length / (headlightsRacer_grid_length - 1);
-                    v -= 1.0 / (headlightsRacer_grid_length - 1);
+                    v -= 1.0f / (headlightsRacer_grid_length - 1);
                 }
                 y += *(float*)(CarRenderInfo + 0x384) * headlightsRacer_widthMinFactor * 2 / (headlightsRacer_grid_width - 1);
             }
@@ -197,7 +253,7 @@ namespace Headlights {
                     WWorldPos__FindClosestFace((int)(CarRenderInfo + 0x3f0), 0, 0, &vector_4d0, 1); // had *(int*)(CarRenderInfo + 0x4b8) instead of 0, it was causing the rays to tweak somehow
                     float height = WWorldPos__HeightAtPoint((int)(CarRenderInfo + 0x3f0), 0, &vector_4d0);
 
-                    if (height != 0.0f && height - position[i][j * 4 + 2] > lights_snapToGroundThresold) position[i][j * 4 + 2] = height + 0.05; //0.5* i / grid_length
+                    if (height != 0.0f && height - position[i][j * 4 + 2] > lights_snapToGroundThresold) position[i][j * 4 + 2] = height + 0.05f; //0.5* i / grid_length
                 }
             }
 
@@ -235,18 +291,18 @@ namespace Headlights {
                         ((float*)meshbuffer)[k + 22] = texcoord[i + 1][j * 2 + k];
                     }
 
-                    ((float*)meshbuffer)[24] = 1.0;
+                    ((float*)meshbuffer)[24] = 1.0f;
 
                     //attempt at having depth dependent intensity
-                    float mixDmg = (headlightL * (j) / headlightsRacer_grid_width + headlightR * (1.0 - 1.0 * (j) / headlightsRacer_grid_width));
-                    float mixDmgp1 = (headlightL * (j + 1) / headlightsRacer_grid_width + headlightR * (1.0 - 1.0 * (j + 1) / headlightsRacer_grid_width));
-                    float falloff = (1.0 - (1.0 * (i + 1) / headlightsRacer_grid_length));
-                    float falloffp1 = (1.0 - (1.0 * (i + 2) / headlightsRacer_grid_length));
+                    float mixDmg = (headlightL * (j) / headlightsRacer_grid_width + headlightR * (1.0f - 1.0f * (j) / headlightsRacer_grid_width));
+                    float mixDmgp1 = (headlightL * (j + 1) / headlightsRacer_grid_width + headlightR * (1.0f - 1.0f * (j + 1) / headlightsRacer_grid_width));
+                    float falloff = (1.0f - (1.0f * (i + 1) / headlightsRacer_grid_length));
+                    float falloffp1 = (1.0f - (1.0f * (i + 2) / headlightsRacer_grid_length));
 
-                    ((int*)meshbuffer)[32] = (char)((int)(150.0 * mixDmg * mixDmg * falloff * falloff)) << 0x18 | color; //ABGR
-                    ((int*)meshbuffer)[33] = (char)((int)(150.0 * mixDmgp1 * mixDmgp1 * falloff * falloff)) << 0x18 | color;
-                    ((int*)meshbuffer)[34] = (char)((int)(150.0 * mixDmgp1 * mixDmgp1 * falloffp1 * falloffp1)) << 0x18 | color;
-                    ((int*)meshbuffer)[35] = (char)((int)(150.0 * mixDmg * mixDmg * falloffp1 * falloffp1)) << 0x18 | color;
+                    ((int*)meshbuffer)[32] = (char)((int)(150.0f * mixDmg * mixDmg * falloff * falloff)) << 0x18 | color; //ABGR
+                    ((int*)meshbuffer)[33] = (char)((int)(150.0f * mixDmgp1 * mixDmgp1 * falloff * falloff)) << 0x18 | color;
+                    ((int*)meshbuffer)[34] = (char)((int)(150.0f * mixDmgp1 * mixDmgp1 * falloffp1 * falloffp1)) << 0x18 | color;
+                    ((int*)meshbuffer)[35] = (char)((int)(150.0f * mixDmg * mixDmg * falloffp1 * falloffp1)) << 0x18 | color;
 
                     SDR__AddPoly(*(DWORD*)(*Renderer + 0x40), 0, (float*)meshbuffer, matrix_6);
                 }
@@ -269,7 +325,7 @@ namespace Headlights {
                 x = *(float*)(CarRenderInfo + 0x370); //bounds min X
 
                 for (int i = 0; i < taillightsRacer_grid_length; i++) {
-                    u = 1.0 - j / (taillightsRacer_grid_width - 1.0); //causes wack ass shit tho
+                    u = 1.0f - j / (taillightsRacer_grid_width - 1.0f); //causes wack ass shit tho
                     position[i][j * 4 + 0] = x;
                     position[i][j * 4 + 1] = y + taillightsRacer_widthIncreaseFactor * x * y; //*(1+ 0.2*x*i)
                     position[i][j * 4 + 2] = baseHeight; //i*i
@@ -294,7 +350,7 @@ namespace Headlights {
                     WWorldPos__FindClosestFace((int)(CarRenderInfo + 0x3f0), 0, 0, &vector_4d0, 1); // had *(int*)(CarRenderInfo + 0x4b8) instead of 0, it was causing the rays to tweak somehow
                     float height = WWorldPos__HeightAtPoint((int)(CarRenderInfo + 0x3f0), 0, &vector_4d0);
 
-                    if (height != 0.0f && height - position[i][j * 4 + 2] > lights_snapToGroundThresold) position[i][j * 4 + 2] = height + 0.05; //0.5* i / grid_length
+                    if (height != 0.0f && height - position[i][j * 4 + 2] > lights_snapToGroundThresold) position[i][j * 4 + 2] = height + 0.05f; //0.5* i / grid_length
                 }
             }
 
@@ -332,18 +388,18 @@ namespace Headlights {
                         ((float*)meshbuffer)[k + 22] = texcoord[i + 1][j * 2 + k];
                     }
 
-                    ((float*)meshbuffer)[24] = 1.0;
+                    ((float*)meshbuffer)[24] = 1.0f;
 
                     //attempt at having depth dependent intensity
-                    float mixDmg = ((brakelightL + taillightL) * (j + 1) / taillightsRacer_grid_width + (brakelightR + taillightR) * (1 - 1.0 * (j + 1) / taillightsRacer_grid_width));
-                    float mixDmgp1 = ((brakelightL + taillightL) * (j + 2) / taillightsRacer_grid_width + (brakelightR + taillightR) * (1 - 1.0 * (j + 2) / taillightsRacer_grid_width));
-                    float falloff = (1.0 - (1.0 * (i + 1) / taillightsRacer_grid_length));
-                    float falloffp1 = (1.0 - (1.0 * (i + 2) / taillightsRacer_grid_length));
+                    float mixDmg = ((brakelightL + taillightL) * (j + 1) / taillightsRacer_grid_width + (brakelightR + taillightR) * (1 - 1.0f * (j + 1) / taillightsRacer_grid_width));
+                    float mixDmgp1 = ((brakelightL + taillightL) * (j + 2) / taillightsRacer_grid_width + (brakelightR + taillightR) * (1 - 1.0f * (j + 2) / taillightsRacer_grid_width));
+                    float falloff = (1.0f - (1.0f * (i + 1) / taillightsRacer_grid_length));
+                    float falloffp1 = (1.0f - (1.0f * (i + 2) / taillightsRacer_grid_length));
 
-                    ((int*)meshbuffer)[32] = (char)((int)(40.0 * mixDmg * mixDmg * falloff * falloff)) << 0x18 | colorB; //ABGR
-                    ((int*)meshbuffer)[33] = (char)((int)(40.0 * mixDmgp1 * mixDmgp1 * falloff * falloff)) << 0x18 | colorB;
-                    ((int*)meshbuffer)[34] = (char)((int)(40.0 * mixDmgp1 * mixDmgp1 * falloffp1 * falloffp1)) << 0x18 | colorB;
-                    ((int*)meshbuffer)[35] = (char)((int)(40.0 * mixDmg * mixDmg * falloffp1 * falloffp1)) << 0x18 | colorB;
+                    ((int*)meshbuffer)[32] = (char)((int)(40.0f * mixDmg * mixDmg * falloff * falloff)) << 0x18 | colorB; //ABGR
+                    ((int*)meshbuffer)[33] = (char)((int)(40.0f * mixDmgp1 * mixDmgp1 * falloff * falloff)) << 0x18 | colorB;
+                    ((int*)meshbuffer)[34] = (char)((int)(40.0f * mixDmgp1 * mixDmgp1 * falloffp1 * falloffp1)) << 0x18 | colorB;
+                    ((int*)meshbuffer)[35] = (char)((int)(40.0f * mixDmg * mixDmg * falloffp1 * falloffp1)) << 0x18 | colorB;
 
                     SDR__AddPoly(*(DWORD*)(*Renderer + 0x40), 0, (float*)meshbuffer, matrix_6);
                 }
@@ -376,7 +432,7 @@ namespace Headlights {
         WWorldPos__FindClosestFace(CarRenderInfo + 0x3f0, 0, 0, &bumperTip_bis, 1); // had *(int*)(CarRenderInfo + 0x4b8) instead of 0, it was causing the rays to tweak somehow
         float terrainHeight = WWorldPos__HeightAtPoint(CarRenderInfo + 0x3f0, 0, &bumperTip_bis); //-y, z, x !!!
 
-        float baseHeight = (terrainHeight - bumperTip.z > lights_snapToGroundBaseThresold) ? terrainHeight - bumperTip.z + 0.05 : 0.05;
+        float baseHeight = (terrainHeight - bumperTip.z > lights_snapToGroundBaseThresold) ? terrainHeight - bumperTip.z + 0.05f : 0.05f;
         //float baseHeight = *(float*)(CarRenderInfo + 0x378);
 
         float x = 0;
@@ -390,7 +446,7 @@ namespace Headlights {
             x = *(float*)(CarRenderInfo + 0x380); //bounds max X
 
             for (int i = 0; i < headlightsTraffic_grid_length; i++) {
-                u = 1.0 - j / (headlightsTraffic_grid_width - 1.0); //causes wack ass shit tho
+                u = 1.0f - j / (headlightsTraffic_grid_width - 1.0f); //causes wack ass shit tho
                 position[i][j * 4 + 0] = x;
                 position[i][j * 4 + 1] = y + headlightsTraffic_widthIncreaseFactor * x * y; //*(1+ 0.2*x*i)
                 position[i][j * 4 + 2] = baseHeight; //i*i
@@ -401,7 +457,7 @@ namespace Headlights {
                 tMatrix__TransformPosition(&position[i][j * 4], carPositionMatrix, &position[i][j * 4]);
 
                 x += headlightsTraffic_length / (headlightsTraffic_grid_length - 1);
-                v -= 1.0 / (headlightsTraffic_grid_length - 1);
+                v -= 1.0f / (headlightsTraffic_grid_length - 1);
             }
             y += *(float*)(CarRenderInfo + 0x384) * headlightsTraffic_widthMinFactor * 2 / (headlightsTraffic_grid_width - 1);
         }
@@ -415,7 +471,7 @@ namespace Headlights {
                 WWorldPos__FindClosestFace(CarRenderInfo + 0x3f0, 0, 0, &vector_4d0, 1); // had *(int*)(CarRenderInfo + 0x4b8) instead of 0, it was causing the rays to tweak somehow
                 float height = WWorldPos__HeightAtPoint(CarRenderInfo + 0x3f0, 0, &vector_4d0);
 
-                if (height != 0.0f && height - position[i][j * 4 + 2] > lights_snapToGroundThresold) position[i][j * 4 + 2] = height + 0.05; //0.5* i / grid_length
+                if (height != 0.0f && height - position[i][j * 4 + 2] > lights_snapToGroundThresold) position[i][j * 4 + 2] = height + 0.05f; //0.5* i / grid_length
             }
         }
 
@@ -456,15 +512,15 @@ namespace Headlights {
 
                 //attempt at having depth dependent intensity
 
-                float mixDmg = (alphaL * (j) / headlightsTraffic_grid_width + alphaR * (1.0 - 1.0 * (j) / headlightsTraffic_grid_width));
-                float mixDmgp1 = (alphaL * (j + 1) / headlightsTraffic_grid_width + alphaR * (1.0 - 1.0 * (j + 1) / headlightsTraffic_grid_width));
-                float falloff = (1.0 - (1.0 * (i + 1) / headlightsTraffic_grid_length));
-                float falloffp1 = (1.0 - (1.0 * (i + 2) / headlightsTraffic_grid_length));
+                float mixDmg = (alphaL * (j) / headlightsTraffic_grid_width + alphaR * (1.0f - 1.0f * (j) / headlightsTraffic_grid_width));
+                float mixDmgp1 = (alphaL * (j + 1) / headlightsTraffic_grid_width + alphaR * (1.0f - 1.0f * (j + 1) / headlightsTraffic_grid_width));
+                float falloff = (1.0f - (1.0f * (i + 1) / headlightsTraffic_grid_length));
+                float falloffp1 = (1.0f - (1.0f * (i + 2) / headlightsTraffic_grid_length));
 
-                ((int*)meshbuffer)[32] = (char)((int)(150.0 * mixDmg * mixDmg * falloff * falloff)) << 0x18 | color; //ABGR
-                ((int*)meshbuffer)[33] = (char)((int)(150.0 * mixDmgp1 * mixDmgp1 * falloff * falloff)) << 0x18 | color;
-                ((int*)meshbuffer)[34] = (char)((int)(150.0 * mixDmgp1 * mixDmgp1 * falloffp1 * falloffp1)) << 0x18 | color;
-                ((int*)meshbuffer)[35] = (char)((int)(150.0 * mixDmg * mixDmg * falloffp1 * falloffp1)) << 0x18 | color;
+                ((int*)meshbuffer)[32] = (char)((int)(150.0f * mixDmg * mixDmg * falloff * falloff)) << 0x18 | color; //ABGR
+                ((int*)meshbuffer)[33] = (char)((int)(150.0f * mixDmgp1 * mixDmgp1 * falloff * falloff)) << 0x18 | color;
+                ((int*)meshbuffer)[34] = (char)((int)(150.0f * mixDmgp1 * mixDmgp1 * falloffp1 * falloffp1)) << 0x18 | color;
+                ((int*)meshbuffer)[35] = (char)((int)(150.0f * mixDmg * mixDmg * falloffp1 * falloffp1)) << 0x18 | color;
 
                 SDR__AddPoly(*(DWORD*)(*Renderer + 0x40), 0, (float*)meshbuffer, matrix_6);
             }
@@ -475,13 +531,50 @@ namespace Headlights {
 
     float __stdcall ReplaceCarShadow(DWORD CarRenderInfo, bVector4* param_3, float* carPositionMatrix, float* matrix_5, float* mat_6, int param_7) {
         if (*GameFlow != 6) return 1.0f;
-        if (Settings::ProjectionCutoff && (*((float*)((int)theSunAndSky + Settings::ProjectionCutoffField)) > Settings::ProjectionCutoffThresold)) return 1.0f;
+
+        bool inTunnel = false;
+        if (Settings::ProjectionTunnel) {
+            bVector4 position = { 0, 0, 0, 0 }; //{ *(float*)(CarRenderInfo + 0x380), 0, 0, 0 };
+            tMatrix__TransformPosition((float*)&position, carPositionMatrix, (float*)&position);
+            //bVector4 bumperTip_bis = { -bumperTip.y, bumperTip.z, bumperTip.x, 0 };
+            bVector2 correctedPos;
+            //correctedPos.x = position.z;
+            //correctedPos.y = -position.x;
+            correctedPos.x = position.x;
+            correctedPos.y = position.y;
+
+            TrackPathZone* z;
+            if (Settings::ProjectionTunnel & 1) inTunnel |= ((z = TrackPathManager__FindZone(TheTrackPathManager, 0, &correctedPos, TRACK_PATH_ZONE_TUNNEL, NULL), z != NULL) && (z->Elevation == 0 || position.z < z->Elevation));
+            if (Settings::ProjectionTunnel & 2) inTunnel |= ((z = TrackPathManager__FindZone(TheTrackPathManager, 0, &correctedPos, TRACK_PATH_ZONE_OVERPASS, NULL), z != NULL) && (z->Elevation == 0 || position.z < z->Elevation));
+            //|| TrackPathManager__FindZone(TheTrackPathManager, 0, &correctedPos, TRACK_PATH_ZONE_OVERPASS_SMALL, NULL) != NULL
+            //|| TrackPathManager__FindZone(TheTrackPathManager, 0, &correctedPos, TRACK_PATH_ZONE_GARAGE, NULL) != NULL
+        }
+
+
+
+        if (!inTunnel && Settings::ProjectionCutoff && (*((float*)((int)theSunAndSky + Settings::ProjectionCutoffField)) > Settings::ProjectionCutoffThresold)) return 1.0f;
         if (*HEADLIGHTS_ptr == 0) return 1.0f;
 
         //field CarRenderInfo + 43c has other data -> towards pvehicle ?
-        switch (*(int*)(*(int*)(CarRenderInfo + 0x43c) + RideInfoOff_VehType)) { //0 player 1 ? 2 racer 3 cop 4 traffic 5 heli 6 ? 7 ?
-        case 0: //player
-        case 2: //racer
+        switch (*(CarRenderUsage*)(*(int*)(CarRenderInfo + 0x43c) + RideInfoOff_VehType)) { //0 player 1 ? 2 racer 3 cop 4 traffic 5 heli 6 ? 7 ?
+/*
+    CarRenderUsage_Player = 0,
+    CarRenderUsage_RemotePlayer = 1,
+    CarRenderUsage_AIRacer = 2,
+    CarRenderUsage_AICop = 3,
+    CarRenderUsage_AITraffic = 4,
+    CarRenderUsage_AIHeli = 5,
+    carRenderUsage_NISCar = 6,
+    CarRenderUsage_Ghost = 7,
+    CarRenderUsage_Invalid = 8
+*/
+
+
+        case CarRenderUsage_Player: //player
+        case CarRenderUsage_RemotePlayer:
+        case CarRenderUsage_AIRacer: //racer
+        case carRenderUsage_NISCar:
+		case CarRenderUsage_Ghost:
             //cout << "CarRenderInfo@" << (DWORD*)CarRenderInfo << "\n";
             //cout << "Lights combination (CRI + 0x5308) @ " << ((int*)(CarRenderInfo + 0x5308)) << " = " << (int*)*((int*)(CarRenderInfo + 0x5308)) << "\n";
             //cout << "Class???@" << (int*)*((int*)(CarRenderInfo + 0x43c)) << " (CRI + 43c) \n";
@@ -489,8 +582,8 @@ namespace Headlights {
 
             makeHeadlightsRacer(CarRenderInfo, carPositionMatrix, mat_6);
             break;
-        case 3: //cop
-        case 4: //traffic
+        case CarRenderUsage_AICop: //cop
+        case CarRenderUsage_AITraffic: //traffic
             // avoid drawing headlights in front of truck trailers
             if (*(float*)(CarRenderInfo + 0x370) < -6.0) return 1.0f;
 
@@ -871,20 +964,38 @@ namespace Headlights {
 
     void __fastcall headlightsReplacement(DWORD this_, DWORD unused, DWORD arg1) {
 
-        DWORD* PVehicle = (DWORD*)(this_ + 0xb8);
+        DWORD* IVehicle = (DWORD*)(this_ + 0xb8);
 
         if (*(DWORD*)(this_ + 0x860) == 9999) {
             *(char*)(this_ + 0x863) = 1; //auto mode
-            PVehicle[0x27] = PVehicle[0x27] | 0x00000007;
+            IVehicle[0x27] = IVehicle[0x27] | 0x00000007;
 
             std::uniform_int_distribution<> headlightSensitivity(-INT16_MIN, INT16_MAX);
             *(int16_t*)(this_ + 0x860) = headlightSensitivity(gen);
         }
 
-        if (*((float*)((int)theSunAndSky + Settings::AutomaticHeadlightsField)) > (Settings::AutomaticHeadlightsThresold * (1.0 + *(int16_t*)(this_ + 0x860) / 327670.0))) {
+        bool inTunnel = false;
+
+        if (Settings::AutoHeadlightsTunnel) {
+            bVector3* position = ((bVector3 * (__fastcall*)(DWORD*))(*(DWORD*)(*IVehicle + 0xc)))(IVehicle); //IVehicle::GetPosition or sm shit i forgor
+            bVector2 correctedPos;
+            correctedPos.x = position->z;
+            correctedPos.y = -position->x;
+
+            TrackPathZone* z;
+            if (Settings::AutoHeadlightsTunnel & 1) inTunnel |= ((z = TrackPathManager__FindZone(TheTrackPathManager, 0, &correctedPos, TRACK_PATH_ZONE_TUNNEL, NULL), z != NULL) && (z->Elevation == 0 || position->y < z->Elevation));
+            //if (z != NULL) printf("Tunnel! car elevation %f ; tunnel elevation %f", position->y, z->Elevation);
+            if (Settings::AutoHeadlightsTunnel & 2) inTunnel |= ((z = TrackPathManager__FindZone(TheTrackPathManager, 0, &correctedPos, TRACK_PATH_ZONE_OVERPASS, NULL), z != NULL) && (z->Elevation == 0 || position->y < z->Elevation));
+            //|| TrackPathManager__FindZone(TheTrackPathManager, 0, &correctedPos, TRACK_PATH_ZONE_OVERPASS_SMALL, NULL) != NULL
+            //|| TrackPathManager__FindZone(TheTrackPathManager, 0, &correctedPos, TRACK_PATH_ZONE_GARAGE, NULL) != NULL
+        }
+
+        bool sunBrightEnough = *((float*)((int)theSunAndSky + Settings::AutomaticHeadlightsField)) > (Settings::AutomaticHeadlightsThresold * (1.0 + *(int16_t*)(this_ + 0x860) / 327670.0));
+
+        if (sunBrightEnough && !inTunnel) {
             //auto turn off
             if (*(char*)(this_ + 0x863) == 1) {
-                PVehicle[0x27] = PVehicle[0x27] & ~0x00000007;
+                IVehicle[0x27] = IVehicle[0x27] & ~0x00000007;
                 *(char*)(this_ + 0x863) = 0;
             }
             //headlights forced on, do not turn off, set them back to auto if the player manually turns them off
@@ -895,12 +1006,12 @@ namespace Headlights {
         else {
             if (*(char*)(this_ + 0x863) == 0) {
                 //headlights already on, save that they're forced
-                if (PVehicle[0x27] & 0x00000007) {
+                if (IVehicle[0x27] & 0x00000007) {
                     *(char*)(this_ + 0x863) = 2;
                 }
                 //auto turn on
                 else {
-                    PVehicle[0x27] = PVehicle[0x27] | 0x00000007;
+                    IVehicle[0x27] = IVehicle[0x27] | 0x00000007;
                     *(char*)(this_ + 0x863) = 1;
                 }
             }

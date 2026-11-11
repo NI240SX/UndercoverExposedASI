@@ -109,6 +109,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
       <LanguageStandard>stdcpp14</LanguageStandard>
+      <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
+      <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
+      <LanguageStandard_C>Default</LanguageStandard_C>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -182,6 +185,7 @@
     <ClInclude Include="Injector.h" />
     <ClInclude Include="Settings.h" />
     <ClInclude Include="ucetesting.h" />
+    <ClInclude Include="UnrestrictedCarTextures.h" />
     <ClInclude Include="VinylsSelectMenu.h" />
   </ItemGroup>
   <ItemGroup>

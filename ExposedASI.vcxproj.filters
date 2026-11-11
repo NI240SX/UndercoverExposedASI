@@ -111,6 +111,9 @@
     <ClInclude Include="VinylsSelectMenu.h">
       <Filter>Fichiers d%27en-tête\Modules</Filter>
     </ClInclude>
+    <ClInclude Include="UnrestrictedCarTextures.h">
+      <Filter>Fichiers d%27en-tête\Modules</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp">

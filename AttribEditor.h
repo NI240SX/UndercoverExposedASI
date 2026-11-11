@@ -71,7 +71,7 @@ namespace AttribEditor {
         modscriptInitialized = true;
     }
 
-    void ReadHashes(const char* filename, std::map<int, const char*>& map)
+    void ReadHashes(const char* filename, std::map<int, const char*>& map, bool areHashesBin = false)
     {
 
         std::ifstream inputFile(filename);
@@ -82,7 +82,7 @@ namespace AttribEditor {
                 if (line[0] == '#') continue;
                 auto arr = new char[line.size() + 1];
                 strncpy_s(arr, line.size() + 1, line.c_str(), line.size());
-                int hash = getVltHash(arr);
+                int hash = areHashesBin ? getBinHash(arr) : getVltHash(arr);
                 map[hash] = arr;
             }
         }
@@ -127,7 +127,7 @@ namespace AttribEditor {
         ReadHashes("AttribClasses.txt", AttribClasses);
         ReadHashes("AttribCollections.txt", AttribCollections);
 		ReadHashes("AttribFields.txt", AttribFields);
-        ReadHashes("BinHashes.txt", BinHashes);
+        ReadHashes("BinHashes.txt", BinHashes, true);
     }
 
     void InitGCollectionKeys() {
@@ -267,6 +267,8 @@ namespace AttribEditor {
 
     void EditFloatN(int data, int arrayIndex, char  arrayIndexBuf[8], int count, const char* n...)
     {
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        
         const char** names = &n;
         bool wronglyNamed = false;
         if (names[0] == NULL) {
@@ -292,7 +294,7 @@ namespace AttribEditor {
         ImGui::PushMultiItemsWidths(count, width);
         for (int i = 0; i < count; i++)
         {
-            ImGui::PushID(i);
+            ImGui::PushID(names[i]);
             if (i > 0) ImGui::SameLine(0, g.Style.ItemInnerSpacing.x);
             
             //if (ImGui::InputScalar("", ImGuiDataType_Float, (void*)(data + 4 * i), (void*)(&one_f), (void*)(&ten_f), "%.3f", ImGuiInputTextFlags_AutoSelectAll)) {
@@ -452,12 +454,12 @@ namespace AttribEditor {
     //    if (dataFieldName != NULL) ImGui::PopID();
     //}
 
-    void EditText(char** stringVal, int arrayIndex, char  arrayIndexBuf[8], const char* dataFieldName = NULL)
-    {
+    void EditText(char** stringVal, int arrayIndex, char  arrayIndexBuf[8], const char* dataFieldName = NULL) {
+        if (stringVal == NULL) return;
         char stringBuf[100];
 
         //static int lastAttribute = 0;
-        if (stringVal != NULL && *stringVal != NULL) { //&& lastAttribute != def->mKey
+        if (*stringVal != NULL) { //&& lastAttribute != def->mKey
             snprintf(stringBuf, sizeof(stringBuf), *stringVal);
             //lastAttribute = def->mKey;
         }
@@ -667,6 +669,7 @@ namespace AttribEditor {
         }
 
         float hsv[3];
+#pragma warning (suppress: 6001)
         ImGui::ColorConvertRGBtoHSV(rgb[0], rgb[1], rgb[2], hsv[0], hsv[1], hsv[2]);
         hsv[1] = *(float*)(swatchPointer + 4);
         hsv[2] = *(float*)(swatchPointer + 8);
@@ -1008,8 +1011,8 @@ namespace AttribEditor {
         case AttribTypes::UInt32:
             if (currentCollection->mClass->mKey == getVltHash("emitterdata")) {
 				float color[4] = {(float)((UINT8*)data)[3]/255.0f, (float)((UINT8*)data)[2]/255.0f, (float)((UINT8*)data)[1]/255.0f, (float)((UINT8*)data)[0]/255.0f};
-                int result = ImGui::ColorEdit4("", color, ImGuiColorEditFlags_AlphaBar | ImGuiColorEditFlags_Uint8);
-				if (result) {
+                ImGui::ColorEdit4("", color, ImGuiColorEditFlags_AlphaBar | ImGuiColorEditFlags_Uint8);
+                if (ImGui::IsItemDeactivatedAfterEdit()) {
 					((UINT8*)data)[0] = (UINT8)(color[3] * 255.0f);
 					((UINT8*)data)[1] = (UINT8)(color[2] * 255.0f);
 					((UINT8*)data)[2] = (UINT8)(color[1] * 255.0f);
@@ -1225,22 +1228,11 @@ namespace AttribEditor {
         {
             //3 RefSpec, Surface/Effects/Audio
             //4 floats, MinSpeed/MaxSpeed, SFXMinSpeed, SFXMaxSpeed
-            ImGui::PushID(1);
             EditRefSpec(data, arrayIndex, arrayIndexBuf, nextCollection, "SurfaceClassKey", "SurfaceCollectionKey");
-            ImGui::PopID();
-            ImGui::PushID(2);
             EditRefSpec(data + 12, arrayIndex, arrayIndexBuf, nextCollection, "EffectClassKey", "EffectCollectionKey");
-            ImGui::PopID();
-            ImGui::PushID(3);
             EditRefSpec(data + 24, arrayIndex, arrayIndexBuf, nextCollection, "AudioClassKey", "AudioCollectionKey");
-            ImGui::PopID();
-            ImGui::PushID(4);
             EditFloatN(data + 36, arrayIndex, arrayIndexBuf, 2, "MinSpeed", "MaxSpeed");
-            ImGui::PopID();
-            ImGui::PushID(5);
             EditFloatN(data + 44, arrayIndex, arrayIndexBuf, 2, "SFXMinSpeed", "SFXMaxSpeed");
-            ImGui::PopID();
-
         }
         break;
 
@@ -1260,9 +1252,7 @@ namespace AttribEditor {
         } break;
 
         case RoadNoiseRecord: {
-            ImGui::PushID(1);
             EditFloatN(data, arrayIndex, arrayIndexBuf, 2, "Frequency", "Amplitude");
-            ImGui::PopID();
             EditFloatN(data + 8, arrayIndex, arrayIndexBuf, 2, "MinSpeed", "MaxSpeed");
         } break;
 
@@ -1282,17 +1272,9 @@ namespace AttribEditor {
         case AttribTypes::Curve:
         {
             auto curve = (struct Curve*)data;
-            ImGui::PushID(1);
             EditFloatN(data, arrayIndex, arrayIndexBuf, 2, "MinX", "MaxX");
-            ImGui::PopID();
-            ImGui::SetNextItemWidth(-FLT_MIN);
-            ImGui::PushID(2);
             EditFloatN(data + 8, arrayIndex, arrayIndexBuf, 2, "MinY", "MaxY");
-            ImGui::PopID();
-            ImGui::SetNextItemWidth(-FLT_MIN);
-            ImGui::PushID(3);
             EditFloatN(data + 16, arrayIndex, arrayIndexBuf, 1, "GraphScale");
-            ImGui::PopID();
             EditGraphData(curve, arrayIndex, arrayIndexBuf);
             PreviewCurve(curve);
         }
@@ -1304,17 +1286,9 @@ namespace AttribEditor {
 
             //this is stupid, doing it that way only because of vlted, all my homies hate vlted
             if (ImGui::TreeNodeEx("Front", ImGuiTreeNodeFlags_DefaultOpen)) {
-                ImGui::PushID(1);
                 EditFloatN(&curve->xMin, arrayIndex, arrayIndexBuf, 2, "Front_MinX", "Front_MaxX");
-                ImGui::PopID();
-                ImGui::SetNextItemWidth(-FLT_MIN);
-                ImGui::PushID(2);
                 EditFloatN(&curve->yMin, arrayIndex, arrayIndexBuf, 2, "Front_MinY", "Front_MaxY");
-                ImGui::PopID();
-                ImGui::SetNextItemWidth(-FLT_MIN);
-                ImGui::PushID(3);
                 EditFloatN(&curve->graphScale, arrayIndex, arrayIndexBuf, 1, "Front_GraphScale");
-                ImGui::PopID();
                 EditGraphData(curve, arrayIndex, arrayIndexBuf, "Front_");
                 PreviewCurve(curve);
                 ImGui::TreePop();
@@ -1323,17 +1297,9 @@ namespace AttribEditor {
             curve = &curve[1]; //switch to rear
 
             if (ImGui::TreeNodeEx("Rear", ImGuiTreeNodeFlags_DefaultOpen)) {
-                ImGui::PushID(1);
                 EditFloatN(&curve->xMin, arrayIndex, arrayIndexBuf, 2, "Rear_MinX", "Rear_MaxX");
-                ImGui::PopID();
-                ImGui::SetNextItemWidth(-FLT_MIN);
-                ImGui::PushID(2);
                 EditFloatN(&curve->yMin, arrayIndex, arrayIndexBuf, 2, "Rear_MinY", "Rear_MaxY");
-                ImGui::PopID();
-                ImGui::SetNextItemWidth(-FLT_MIN);
-                ImGui::PushID(3);
                 EditFloatN(&curve->graphScale , arrayIndex, arrayIndexBuf, 1, "Rear_GraphScale");
-                ImGui::PopID();
                 EditGraphData(curve, arrayIndex, arrayIndexBuf, "Rear_");
                 PreviewCurve(curve);
 
@@ -1352,17 +1318,9 @@ namespace AttribEditor {
 
             //this is stupid, doing it that way only because of vlted, all my homies hate vlted
             if (ImGui::TreeNodeEx("Easy", ImGuiTreeNodeFlags_DefaultOpen)) {
-                ImGui::PushID(1);
                 EditFloatN(data, arrayIndex, arrayIndexBuf, 2, "Easy_MinX", "Easy_MaxX");
-                ImGui::PopID();
-                ImGui::SetNextItemWidth(-FLT_MIN);
-                ImGui::PushID(2);
                 EditFloatN(data + 8, arrayIndex, arrayIndexBuf, 2, "Easy_MinY", "Easy_MaxY");
-                ImGui::PopID();
-                ImGui::SetNextItemWidth(-FLT_MIN);
-                ImGui::PushID(3);
                 EditFloatN(data + 16, arrayIndex, arrayIndexBuf, 1, "Easy_GraphScale");
-                ImGui::PopID();
                 EditGraphData(curve, arrayIndex, arrayIndexBuf, "Easy_");
                 PreviewCurve(curve);
                 ImGui::TreePop();
@@ -1371,17 +1329,9 @@ namespace AttribEditor {
             curve = &curve[1]; //switch to Hard
 
             if (ImGui::TreeNodeEx("Hard", ImGuiTreeNodeFlags_DefaultOpen)) {
-                ImGui::PushID(1);
                 EditFloatN(&curve->xMin, arrayIndex, arrayIndexBuf, 2, "Hard_MinX", "Hard_MaxX");
-                ImGui::PopID();
-                ImGui::SetNextItemWidth(-FLT_MIN);
-                ImGui::PushID(2);
                 EditFloatN(&curve->yMin, arrayIndex, arrayIndexBuf, 2, "Hard_MinY", "Hard_MaxY");
-                ImGui::PopID();
-                ImGui::SetNextItemWidth(-FLT_MIN);
-                ImGui::PushID(3);
                 EditFloatN(&curve->graphScale, arrayIndex, arrayIndexBuf, 1, "Hard_GraphScale");
-                ImGui::PopID();
                 EditGraphData(curve, arrayIndex, arrayIndexBuf, "Hard_");
                 PreviewCurve(curve);
                 ImGui::TreePop();
@@ -1426,7 +1376,7 @@ namespace AttribEditor {
 
             EditText(slotName, arrayIndex, arrayIndexBuf, "Type"); //no vlted that's NOT a type...
             if (ImGui::TreeNode("Parts")) {
-                for (int i = 0; i < arraySize; i++) {
+                for (DWORD i = 0; i < arraySize; i++) {
                     ImGui::PushID(i);
                     EditRefSpec(dynamicArray + 12 * i, arrayIndex, arrayIndexBuf, nextCollection, "Group", "Name", false); //that's NOT group and name either
                     ImGui::PopID();
@@ -1454,25 +1404,15 @@ namespace AttribEditor {
 
         case CCarDamageLevels:
         {
-            ImGui::PushID(1);
             EditFloatN(data, arrayIndex, arrayIndexBuf, 4, "Speed0", "Speed1", "Speed2", "Influence");
-            ImGui::PopID();
-            ImGui::PushID(2);
-            ImGui::SetNextItemWidth(-FLT_MIN);
             EditFloatN(data + 16, arrayIndex, arrayIndexBuf, 4, "LightCrack", "LightShatter", "WindowCrack", "WindowShatter");
-            ImGui::PopID();
         }
         break;
 
         case CCarDamageThreshold:
         {
-            ImGui::PushID(1);
             EditFloatN(data, arrayIndex, arrayIndexBuf, 4, "Threshold0", "Threshold1", "Threshold2", "Threshold3");
-            ImGui::PopID();
-            ImGui::PushID(2);
-            ImGui::SetNextItemWidth(-FLT_MIN);
             EditFloatN(data + 16, arrayIndex, arrayIndexBuf, 4, "DeltaThreshold0", "DeltaThreshold1", "DeltaThreshold2", "DeltaThreshold3");
-            ImGui::PopID();
         }
         break;
 
@@ -2128,17 +2068,9 @@ namespace AttribEditor {
                 arrayIndex, arrayIndexBuf, "1", false);
             
             auto curve = (struct Curve*)(data+4);
-            ImGui::PushID(1);
             EditFloatN(&curve->xMin, arrayIndex, arrayIndexBuf, 2, NULL, "Front_MinX", "Front_MaxX", "2", "3"); //NULL signal for wrongly named shi
-            ImGui::PopID();
-            ImGui::SetNextItemWidth(-FLT_MIN);
-            ImGui::PushID(2);
             EditFloatN(&curve->yMin, arrayIndex, arrayIndexBuf, 2, NULL, "Front_MinY", "Front_MaxY", "4", "5");
-            ImGui::PopID();
-            ImGui::SetNextItemWidth(-FLT_MIN);
-            ImGui::PushID(3);
             EditFloatN(&curve->graphScale, arrayIndex, arrayIndexBuf, 1, NULL, "Front_GraphScale", "6");
-            ImGui::PopID();
             EditGraphData(curve, arrayIndex, arrayIndexBuf, "", "7", "9", "11");
             PreviewCurve(curve);
 

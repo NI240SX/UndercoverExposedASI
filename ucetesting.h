@@ -9,6 +9,747 @@
 #include "FreeroamMusic.h"
 #include "Settings.h"
 #include "FEAftermarketMenu.h"
+#include <cmath>
+
+#if !LITEVERSION
+
+DWORD TheCarPartDatabase = 0x01864aa0; //for 1.21
+namespace CarPartDatabase {
+    auto GetNumCarParts = (int (__fastcall*)(DWORD, void* edx, int, int, UINT, int)) 0x00851570;
+    auto GetFirstCarPart = (DBCarPart* (__fastcall*)(DWORD, void* edx, const char*, int, int, UINT, int)) 0x0084ec80;
+    auto GetNextCarPart = (DBCarPart * (__fastcall*)(DWORD, void* edx, const char*, DBCarPart*, int, int, UINT, int)) 0x0084ecb0;
+}
+namespace _GameFlow {
+    namespace Stage {
+        auto Stage = (void (__fastcall*)(DWORD this_, DWORD edx, const char* callback_name, DWORD other_stage)) 0x00690c00;
+    }
+    namespace LoadCarHeavenStage {
+        auto CreateStage = (void(__cdecl*)(bool)) 0x005de2c0;
+	}
+}
+namespace CollisionGeometry {
+	auto Lookup = (void* (__cdecl*)(DWORD)) 0x006c98a0; //CollisionGeometry::Collection
+    namespace Collection {
+		auto GetRoot = (void* (__fastcall*)(void*)) 0x00896dd0;
+    }
+}
+auto RideInfo__GetPart = (DBCarPart*(__fastcall*)(byte*, void* edx, int)) 0x00817990;
+auto eastl__vector_unsigned_int_bstl__allocator__DoInsertValue = (void (__fastcall *)(struct eastl::vector<unsigned int, bstl::allocator>*, DWORD edx, UINT*, UINT*)) 0x00796e30;
+auto FECarHeaven__SetAttribCamera = (void(__fastcall*)(DWORD FECarHeaven, DWORD edx, const char*)) 0x005cf490;
+auto AutoSculpt__ResetRegion = (void(__fastcall*)(void* AutoSculpt, DWORD edx, DWORD RegionID)) 0x0083eff0;
+
+class FEDebugCarTestStateManager** TheDebugCarTestStateManager = (class FEDebugCarTestStateManager**)0x012ab164;
+void* DebugCarTestAutosculpt = (void*)0x018654c8;
+
+FEStateManager::vftable* default_statemgr_vt = (FEStateManager::vftable*)0x00b79bdc; //for 1.21 
+
+auto FEStateManager__ProcessTransition = (void(__fastcall*)(FEStateManager*))0x00564eb0;
+auto SetShaperLightCarsFE = (void(__fastcall*)(DWORD))0x00739440;
+
+FEStateManager::vftable FEDebugCarTestvftable;
+
+class FEDebugCarTestStateManager : FEStateManager {
+    //struct FEStateManager __inherit_0;
+public:
+    byte mScreenConstructed;
+    eastl::vector<unsigned int, bstl::allocator> mPresetCarList;
+    eastl::vector<unsigned int, bstl::allocator> mCarList;
+    int mCurBodyKitType;
+    int mCurBodyKitNumber;
+    int mCurSlot;
+    DWORD unknown_78;
+    DWORD unknown_7c;
+    byte mCurRideInfo[0x1ca0]; //ONLY WORKS FOR 1.18 AS 1.0 HAS SHORTER RIDEINFOS
+    byte mBackupRideInfo[0x1ca0];
+    Attrib::Gen::presetride mCurPresetRide;
+    int mCurPresetRideIndex;
+    Attrib::Gen::pvehicle mCurCar;
+    int mCurCarIndex;
+    SafeCarPart mpBackupPart;
+    SafeCarPart mpCurPart;
+    byte mBackupCarGuysCamera;
+    int mBackupForceLODALoadingOnCurrentGen;
+    int mNumCurParts;
+    int mCurPartKey;
+    int mCurPartIndex;
+    int mNumCurKits;
+    int mCurKitIndex;
+    DBCarPart** mVinylList;
+    int mNumVinyls;
+    DBCarPart** mVinylColorList;
+    int mNumVinylColors;
+
+    static void(__fastcall* BackupRideInfo)(FEDebugCarTestStateManager*);
+    static void(__fastcall* RefreshPartData)(FEDebugCarTestStateManager*);
+    static void(__fastcall* JumpToKit)(FEDebugCarTestStateManager*, DWORD, DBCarPart*);
+    static void(__fastcall* JumpToFirstKit)(FEDebugCarTestStateManager*);
+    static void(__fastcall* JumpToCarSlot)(FEDebugCarTestStateManager*, DWORD, int);
+    static void(__fastcall* SetCurrentCar)(FEDebugCarTestStateManager*, DWORD, UINT);
+    static void(__fastcall* JumpToPresetRide)(FEDebugCarTestStateManager*, DWORD, UINT);
+    static void(__fastcall* RefreshBodyKitName)(FEDebugCarTestStateManager*);
+    static void(__fastcall* JumpToLastKit)(FEDebugCarTestStateManager*);
+    static void(__fastcall* ScrollPrevBodyKitNumber)(FEDebugCarTestStateManager*);
+    static void(__fastcall* ScrollNextBodyKitNumber)(FEDebugCarTestStateManager*);
+    static void(__fastcall* ScrollPrevPart)(FEDebugCarTestStateManager*);
+    static void(__fastcall* ScrollNextPart)(FEDebugCarTestStateManager*);
+    static void(__fastcall* ScrollNextKit)(FEDebugCarTestStateManager*);
+    static void(__fastcall* ScrollPrevKit)(FEDebugCarTestStateManager*);
+    static void(__fastcall* ScrollNextPresetRide)(FEDebugCarTestStateManager*);
+    static void(__fastcall* ScrollPrevPresetRide)(FEDebugCarTestStateManager*);
+
+    static enum eState {
+        STATE_UNINITIALIZED = 0,
+        STATE_MAIN = 1
+	};
+
+public:
+    FEDebugCarTestStateManager() {
+        memset(this, 0, 0x3a3c); //debugging
+		printf("FEDebugCarTestStateManager at %08X\n", this);
+
+        //from x360 decomp
+        this->mCurState = STATE_UNINITIALIZED;
+        this->mEntryPoint = 0;
+        this->__vt = default_statemgr_vt;
+        this->mExitPoint = -1;
+        this->mNextState = -1;
+        this->mPrevState = -1;
+        this->mSubState = 0;
+        this->mNextScreen = 0;
+        this->mNextStateValid = 0;
+        this->mExitingAllStateManagers = 0;
+        this->mNumScreensPushed = 0;
+        this->mNumScreensToPop = 0;
+        this->mParentManager = NULL;
+        this->mChildManager = NULL;
+        this->mNextManager = NULL;
+        this->mStateOptions.HeadNode.next = &this->mStateOptions.HeadNode;
+        this->mStateOptions.HeadNode.prev = &this->mStateOptions.HeadNode;
+        //UTL::Singleton<>::Singleton<>((Singleton<> *) & this->mScreenConstructed); //manages the single reference value; done outside
+        this->mScreenConstructed = 0;
+        //this->__vt = FE::FEDebugCarTestStateManager::vftable_82051748; //TODO
+		this->__vt = &FEDebugCarTestvftable;
+        (this->mPresetCarList).__inherit_0.mpBegin = 0;
+        (this->mPresetCarList).__inherit_0.mpEnd = 0;
+        (this->mPresetCarList).__inherit_0.mpCapacity = 0;
+        (this->mPresetCarList).__inherit_0.mAllocator.__inherit_0.mName = (MOD_const__T_RCHAR*)"EASTL vector";
+        (this->mCarList).__inherit_0.mpBegin = 0;
+        (this->mCarList).__inherit_0.mpEnd = 0;
+        (this->mCarList).__inherit_0.mpCapacity = 0;
+        (this->mCarList).__inherit_0.mAllocator.__inherit_0.mName = (MOD_const__T_RCHAR*)"EASTL vector";
+        this->mCurBodyKitType = 0;
+        this->mCurBodyKitNumber = 0;
+        this->mCurSlot = 7;
+
+
+
+
+
+        //auto RideInfo = (void(__fastcall*)(DWORD this_)) 0x00853cd0;
+        //auto RideInfo_ConstructorCopy = (void(__fastcall*)(DWORD this_, DWORD, DWORD copyFrom, bool)) 0x008515b0;
+        auto RideInfo = (void(__fastcall*)(byte* this_)) 0x00853cd0;
+        auto RideInfo_ConstructorCopy = (void(__fastcall*)(byte* this_, DWORD, DWORD copyFrom, bool)) 0x008515b0;
+
+        //RideInfo((*(DWORD*)0x012ab164 + 0x80));
+        //RideInfo((*(DWORD*)0x012ab164 + 0x1d20));
+
+        //RideInfo_ConstructorCopy((*(DWORD*)0x012ab164 + 0x80), 0, (*(DWORD*)(*(DWORD*)FECarHeaven + 0x8) + 0x10), true);
+        //RideInfo_ConstructorCopy((*(DWORD*)0x012ab164 + 0x1d20), 0, (*(DWORD*)(*(DWORD*)FECarHeaven + 0x8) + 0x10), true);
+
+        //RideInfo_ConstructorCopy(this->mBackupRideInfo, 0, (*(DWORD*)(*(DWORD*)FECarHeaven + 0x8) + 0x10), true);
+        //RideInfo_ConstructorCopy(this->mCurRideInfo, 0, (*(DWORD*)(*(DWORD*)FECarHeaven + 0x8) + 0x10), true);
+        RideInfo(this->mBackupRideInfo);
+        RideInfo(this->mCurRideInfo);
+        Attrib::Gen::presetride::constructor(&this->mCurPresetRide, 0, 0, 0);
+        this->mCurPresetRideIndex = -1;
+        Attrib::Gen::pvehicle::constructor(&this->mCurCar, 0, 0, 0);
+        this->mCurCarIndex = 0;
+        (this->mpBackupPart).localPart.materialFlags = 0;
+        (this->mpBackupPart).localPart.isValid = 0;
+        (this->mpBackupPart).pDebugName = NULL;
+        (this->mpCurPart).localPart.materialFlags = 0;
+        (this->mpCurPart).localPart.isValid = 0;
+        (this->mpCurPart).pDebugName = NULL;
+        this->mNumCurParts = 0;
+        this->mCurPartKey = 0;
+        this->mCurPartIndex = 0;
+        this->mNumCurKits = 0;
+        this->mCurKitIndex = 0;
+
+        if (this->mSubState != -1) {
+            auto FVar1 = this->mCurState;
+            this->mCurState = STATE_UNINITIALIZED;
+            this->mPrevState = FVar1;
+            this->__vt->HandleStateChange(this);
+            auto uVar4 = CarPartDatabase::GetNumCarParts(TheCarPartDatabase, 0, 0, 0x72, 0, -1);
+            this->mNumVinyls = uVar4;
+            auto uVar5 = uVar4 << 2;
+            if (0x3fffffff < uVar4) {
+                uVar5 = 0xffffffff;
+            }
+            auto ppDVar6 = (DBCarPart**)MemoryAlloc(uVar5, "CarDebugVinylList", *MemBlock_Global);
+            this->mVinylList = ppDVar6;
+            auto pDVar7 = CarPartDatabase::GetFirstCarPart(TheCarPartDatabase, 0, "CarDebugVinyls", 0, 0x72, 0, -1);
+            int iVar10 = 0;
+            for (auto iVar9 = 0; (pDVar7 != NULL && (iVar9 < this->mNumVinyls)); iVar9 = iVar9 + 1) {
+                *(DBCarPart**)((int)this->mVinylList + iVar10) = pDVar7;
+                pDVar7 = CarPartDatabase::GetNextCarPart(TheCarPartDatabase, 0, "CarDebugVinyls", pDVar7, 0, 0x72, 0, -1);
+                iVar10 = iVar10 + 4;
+            }
+        }
+
+
+
+
+
+        //            *(DWORD*)(*(DWORD*)0x012ab164 + 0x39d0) = -1;
+        //*(DWORD*)(*(DWORD*)0x012ab164 + 0x39d8) = MemoryAlloc(0x30, "FEDebugCarTestStateManager stuff", *MemBlock_Cars); //0x18
+        //memset(*(void**)(*(DWORD*)0x012ab164 + 0x39d8), 0, 0x30);
+
+
+
+
+        //DWORD CarsCount = (UINT)(*(UINT*)(*DebugVehicleSelection + 0x20) - *(UINT*)(*(DWORD*)DebugVehicleSelection + 0x1c) >> 2);
+        //*(DWORD*)(*(DWORD*)0x012ab164 + 0x5c) = MemoryAlloc(CarsCount, "FEDebugCarTestStateManager cars list", *MemBlock_Cars);
+        //*(DWORD*)(*(DWORD*)0x012ab164 + 0x60) = *(DWORD*)(*(DWORD*)0x012ab164 + 0x5c) + CarsCount * 4;
+
+        //for (DWORD i = 0; i < CarsCount; i++) {
+        //    auto carname = (*(char***)(*DebugVehicleSelection + 0x1c))[i];
+        //    std::cout << carname << endl;
+        //    (*(DWORD**)(*(DWORD*)0x012ab164 + 0x5c))[i] = getVltHash(carname);
+        //}
+
+
+
+        //DWORD CarsCount = 330;
+        //*(DWORD*)(*(DWORD*)0x012ab164 + 0x5c) = MemoryAlloc(CarsCount, "FEDebugCarTestStateManager cars list", *MemBlock_Cars);
+        //*(DWORD*)(*(DWORD*)0x012ab164 + 0x60) = *(DWORD*)(*(DWORD*)0x012ab164 + 0x5c) + CarsCount * 4 - 4;
+        //
+        //FECarRecord* userProfileCars = (FECarRecord*)(*(DWORD*)0x0129ea64 + 0x88);
+        //
+        //for (int i = 0; i < 330; i++) {
+        //    DWORD carHash;
+        //    if (userProfileCars[i].preset != NULL) carHash = userProfileCars[i].preset;
+        //    else carHash = userProfileCars[i].pvehicle;
+        //
+        //    (*(DWORD**)(*(DWORD*)0x012ab164 + 0x5c))[i] = carHash;
+        //}
+        //seems all right but crasj
+
+
+
+        //(FECarRecord*)(*(DWORD*)0x0129ea64 + 0x88); //userprofile cars, FECarRecord[330]
+    }
+
+    static void __fastcall CarHeavenLoadedCallback(FEDebugCarTestStateManager* this_) {
+		//printf("FEDebugCarTestStateManager::CarHeavenLoadedCallback\n");
+		this_->__vt->Push(this_, 0, DebugCarTest, 1, -1);
+    }
+
+    static void __fastcall Start(FEDebugCarTestStateManager* this_) {
+		//printf("FEDebugCarTestStateManager::Start\n");
+        this_->mScreenConstructed = 0;
+        if (*FECarHeaven == NULL) {
+            _GameFlow::LoadCarHeavenStage::CreateStage(true);
+            auto this_00 = MemoryAlloc(0x30, "", 0);
+            //this_00 = (GameFlow::Stage*)FastMem::Alloc_2(&DAT_836cb740, Q);
+            if (this_00 != NULL) {
+				(*(void (__fastcall *)(DWORD, int, const char*, FEDebugCarTestStateManager*, void (__fastcall*)(FEDebugCarTestStateManager*), int, int, int, int, int, int))0x00542630)
+                    (this_00, 0, "FEDebugCarTestStateManager_CarHeavenLoadedCallback", this_, CarHeavenLoadedCallback,0,0,0,0,0,0);
+
+
+    //            _GameFlow::Stage::Stage(this_00, 0, "FEDebugCarTestStateManager_CarHeavenLoadedCallback", NULL);
+    //            *(FEDebugCarTestStateManager**)(this_00 + 0x10) = this_;
+    //            *(void**)(this_00 + 0x14) = CarHeavenLoadedCallback;
+    //            *(DWORD*)(this_00 + 0x18) = 0;
+    //            *(DWORD*)(this_00 + 0x1c) = 0;
+    //            *(DWORD*)(this_00 + 0x20) = 0;
+    //            *(DWORD*)(this_00 + 0x24) = 0;
+    //            *(DWORD*)(this_00 + 0x28) = 0;
+    //            *(DWORD*)(this_00 + 0x2c) = 0;
+    //            //this_00->__vt = (undefined*) &PTR_ ? ? _G ? $MCallStage@VFEDebugCarTestStateManager@FE@@@GameFlow@@UAAPAXI@Z_820486a0;
+    //            *(DWORD*)(this_00) = 0x00b762b8; //vftable for FECarsStateManager, should be fineeeeeeeeeeeeeee tm
+				//printf("FEDebugCarTestStateManager::Start - MCallStage at %08X\n", this_00);
+    //            DebugBreak();
+            }
+        }
+        else {
+			this_->__vt->Push(this_, 0, DebugCarTest, 1, -1);
+        }
+    }
+
+    static void __fastcall HandlePadAccept(FEDebugCarTestStateManager* this_) {
+        DBCarPart* pDVar1;
+        byte bVar2;
+        short sVar3;
+        SafeCarPart* pSVar4;
+        SafeCarPart* pSVar5;
+        int lVar6;
+
+        pSVar5 = &this_->mpCurPart;
+        pSVar4 = &this_->mpBackupPart;
+        lVar6 = 5;
+        do {
+            pDVar1 = &pSVar5->localPart;
+            bVar2 = (pSVar5->localPart).CarTypeNameHashIndex;
+            sVar3 = (pSVar5->localPart).AttributeTableOffset;
+            pSVar5 = (SafeCarPart*)&(pSVar5->localPart).partAttributes;
+            (pSVar4->localPart).isValid = pDVar1->isValid;
+            (pSVar4->localPart).CarTypeNameHashIndex = bVar2;
+            (pSVar4->localPart).AttributeTableOffset = sVar3;
+            pSVar4 = (SafeCarPart*)&(pSVar4->localPart).partAttributes;
+            lVar6 = lVar6 + -1;
+        } while (lVar6 != 0);
+    }
+
+    static void __fastcall HandleFlowDone(FEStateManager*, DWORD, DWORD) {
+        SetShaperLightCarsFE(FECarShaperRigDefault);
+    }
+
+    static void __fastcall HandlePadBack(FEStateManager* this_) {
+        this_->mSubState = 4;
+        this_->mNextManager = this_->mParentManager;
+        FEStateManager__ProcessTransition(this_);
+    }
+
+    static void __fastcall HandlePadButton4(FEDebugCarTestStateManager* this_) {
+        (this_->mpBackupPart).localPart.isValid = 0;
+    }
+
+    static void __fastcall HandlePadButton5(FEDebugCarTestStateManager* this_) {
+        if (&this_->mpCurPart == NULL) return;
+        (this_->mpCurPart).localPart.materialFlags++; //simplified logic
+        if ((this_->mpCurPart).localPart.materialFlags > 8) this_->mpCurPart.localPart.materialFlags = 0; //ePartMaterialFlags::NUM_PART_MAT - 1
+        JumpToKit(this_, 0, &(this_->mpCurPart).localPart);
+        return;
+    }
+
+#define bPrintf printf
+
+    static void __fastcall HandleEnterComplete(FEDebugCarTestStateManager* this_) {
+		//printf("FEDebugCarTestStateManager::HandleEnterComplete - mCurState: %d, expected %d\n", this_->mCurState, STATE_MAIN);
+        if (this_->mCurState == STATE_MAIN) {
+			this_->mScreenConstructed = 1;
+            if (*FECarHeaven != NULL) {
+				FECarHeaven__SetAttribCamera(*FECarHeaven, 0, "VINYL");
+            }
+            SetShaperLightCarsFE(FECarShaperRigCustomization);
+            //AutoSculpt__Reset(DebugCarTestAutosculpt);
+            auto AVar1 = 0;
+            do {
+                AutoSculpt__ResetRegion(DebugCarTestAutosculpt, 0, AVar1);
+                AVar1++;
+            } while (AVar1 < 0x28);
+            
+            //TODO eastl map init... or not?
+            (this_->mPresetCarList).__inherit_0.mpEnd = (this_->mPresetCarList).__inherit_0.mpBegin;
+            (this_->mCarList).__inherit_0.mpEnd = (this_->mCarList).__inherit_0.mpBegin;
+
+            auto presetrideClass = Attrib::Database::GetClass(*Attrib::DatabasePrivate, 0, getVltHash("presetride"));
+            if (presetrideClass) {
+                DWORD nextPresetRide = Attrib::Class::GetFirstCollection(presetrideClass);
+                //peVar10 = cars_map.__inherit_0.mAnchor.mpNodeLeft;
+                while (//cars_map.__inherit_0.mAnchor.mpNodeLeft = peVar10, 
+                    nextPresetRide != 0) {
+                    Attrib::Collection* pAVar5 = Attrib::FindCollection(getVltHash("presetride"), nextPresetRide, NULL);
+					Attrib::Gen::presetride presetride;
+                    Attrib::Instance::constructor(&presetride, 0, pAVar5, 0);
+                    if (presetride.mLayoutPtr == NULL) presetride.mLayoutPtr = (Attrib::Gen::presetride::_LayoutStruct*)Attrib::DefaultDataArea(0x24);
+                    if (presetride.mCollection == NULL) bPrintf("PRESET WARNING : presetRide %x is invalid, how did we get there ?\n", nextPresetRide);
+                    else {
+                        auto pMVar13 = (presetride.mLayoutPtr)->PresetName;
+                        auto carTypeRefSpec = (Attrib::RefSpec*)Attrib::Instance::GetAttributePointer(&presetride, 0, getVltHash("CarType"), 0);
+                        if (carTypeRefSpec == NULL) carTypeRefSpec = (Attrib::RefSpec*)Attrib::DefaultDataArea(0xc);
+						Attrib::Gen::pvehicle pvehicle;
+                        Attrib::Instance::constructor_RefSpec(&pvehicle, 0, carTypeRefSpec, 0);
+                        if (pvehicle.mLayoutPtr == NULL) pvehicle.mLayoutPtr = (Attrib::Gen::pvehicle::_LayoutStruct*)Attrib::DefaultDataArea(0x28);
+                        if (pvehicle.mCollection == NULL) {
+                            bPrintf("Preset ride %s does not reference a valid pvehicle. Ignored.\n",pMVar13);
+                        LAB_8288a5a8:
+                            Attrib::Instance::destructor(&pvehicle);
+                        }
+                        else {
+                            auto pvehicleName = (pvehicle.mLayoutPtr)->CollectionName;
+                            auto pCVar6 = CollisionGeometry::Lookup(((pvehicle.mLayoutPtr)->MODEL).mHash32);
+                            if ((pCVar6 == NULL) || (CollisionGeometry::Collection::GetRoot(pCVar6) == NULL)) {
+                                bPrintf("Car %s has no valid collision geometry. Preset ride %s ignored. \n", pvehicleName, pMVar13);
+                                Attrib::Instance::destructor(&pvehicle);
+                            }
+                            else {
+                                //auto uVar8 = Attrib::Gen::pvehicle::Num_car_tuning(&pvehicle);
+                                UINT uVar8;
+                                { //inlined the function
+                                    Attrib::Attribute* pAVar1;
+                                    Attrib::Attribute aAStack_20[16];
+                                    pAVar1 = Attrib::Instance::Get(&pvehicle, 0, aAStack_20, getVltHash("car_tuning"));
+                                    uVar8 = Attrib::Attribute::GetLength(pAVar1);
+                                }
+                                if (uVar8 < 1) { //was uVar8 < 3
+                                    bPrintf("Car %s does not have all the references to its physics tunings for all modes. Preset ride %s ignored.\n", pvehicleName, pMVar13);
+                                    Attrib::Instance::destructor(&pvehicle);
+                                }
+                                else {
+                                    //string.mAllocator.__inherit_0.mName =
+                                    //    (bstl::base_allocator)s_EASTL_basic_string_822f81a0;
+                                    //string.mpBegin = 0;
+                                    //string.mpEnd = 0;
+                                    //string.mpCapacity = 0;
+                                    //eastl::basic_string<>::RangeInitialize
+                                    //((basic_string<> *) & string, (char*)pMVar13);
+                                    //pVVar9 = eastl::map<>::operator[]
+                                    //(amStack_a0, (basic_string<>*)& string);
+                                    //*pVVar9 = nextPresetRide;
+                                    //if ((string.mpCapacity - string.mpBegin < 2) ||
+                                    //    (string.mpBegin == 0)) goto LAB_8288a5a8;
+                                    //FastMem::Free((FastMem*)&DAT_836cb740, (void*)string.mpBegin,
+                                    //    string.mpCapacity - string.mpBegin,
+                                    //    (char*)string.mAllocator.__inherit_0.mName);
+
+                                    //auto entryName = new string((char*)pMVar13);
+
+                                    auto presetHash = getVltHash((const char*)presetride.mLayoutPtr->PresetName);
+
+									//printf("Preset ride %s added to list with hash %x\n", presetride.mLayoutPtr->PresetName, presetHash);
+                                    auto puVar2 = (UINT*)(this_->mPresetCarList).__inherit_0.mpEnd;
+                                    if (puVar2 < (UINT*)(this_->mPresetCarList).__inherit_0.mpCapacity) {
+                                        (this_->mPresetCarList).__inherit_0.mpEnd = (int)(puVar2 + 1);
+                                        if (puVar2 != NULL) {
+                                            *puVar2 = presetHash;
+                                        }
+                                    }
+                                    else {
+                                        eastl__vector_unsigned_int_bstl__allocator__DoInsertValue(&this_->mPresetCarList, 0, puVar2, &presetHash);
+                                    }
+
+
+                                    Attrib::Instance::destructor(&pvehicle);
+                                }
+                            }
+                        }
+                    }
+                    nextPresetRide = Attrib::Class::GetNextCollection(presetrideClass, 0, nextPresetRide);
+                    Attrib::Instance::destructor(&presetride);
+                    //peVar10 = cars_map.__inherit_0.mAnchor.mpNodeLeft;
+                }
+
+                //list making logic added in the loop instead
+                //if (peVar10 != (eastl::rbtree_node_base*)&cars_map) {
+                //    do {
+                //        puVar2 = (uint*)(this->mPresetCarList).__inherit_0.mpEnd;
+                //        if (puVar2 < (uint*)(this->mPresetCarList).__inherit_0.mpCapacity) {
+                //            (this->mPresetCarList).__inherit_0.mpEnd = (int)(puVar2 + 1);
+                //            if (puVar2 != NULL) {
+                //                *puVar2 = (uint)peVar10[2].mpNodeRight;
+                //            }
+                //        }
+                //        else {
+                //            eastl::vector<>::DoInsertValue
+                //            ((vector<> *) & this->mPresetCarList, puVar2, (uint*)(peVar10 + 2));
+                //        }
+                //        peVar10 = (eastl::rbtree_node_base*)
+                //            eastl::RBTreeIncrement((rbtree_node_base*)peVar10);
+                //    } while (peVar10 != (eastl::rbtree_node_base*)&cars_map);
+                //}
+                //eastl::rbtree<>::DoNukeSubtree
+                //((rbtree<> *)amStack_a0,
+                //    (rbtree_node<> *)cars_map.__inherit_0.mAnchor.mpNodeParent);
+                //cars_map.__inherit_0.mAnchor.mpNodeRight = (eastl::rbtree_node_base*)&cars_map;
+                //cars_map.__inherit_0.mAnchor.mpNodeLeft = (eastl::rbtree_node_base*)&cars_map;
+                //cars_map.__inherit_0.mAnchor.mpNodeParent = NULL;
+                //cars_map.__inherit_0.mAnchor._12_4_ = cars_map.__inherit_0.mAnchor._12_4_ & 0xffffff;
+                //cars_map.__inherit_0.mnSize = 0;
+
+                auto pvehicleClass = Attrib::Database::GetClass(*Attrib::DatabasePrivate, 0, getVltHash("pvehicle"));
+                
+                auto nextPVehicle = Attrib::Class::GetFirstCollection(pvehicleClass);
+                //peVar10 = cars_map.__inherit_0.mAnchor.mpNodeLeft;
+                while (//cars_map.__inherit_0.mAnchor.mpNodeLeft = peVar10,
+                    nextPVehicle != NULL) {
+                    auto pAVar5 = Attrib::FindCollection(getVltHash("pvehicle"), nextPVehicle, NULL);
+                    Attrib::Gen::pvehicle pvehicle_;
+                    Attrib::Instance::constructor(&pvehicle_, 0, pAVar5, 0);
+                    if (pvehicle_.mLayoutPtr == NULL) pvehicle_.mLayoutPtr = (Attrib::Gen::pvehicle::_LayoutStruct*)Attrib::DefaultDataArea(0x28);
+                    if (pvehicle_.mCollection == NULL) {
+						bPrintf("PRESET WARNING : pvehicle %x is invalid, how did we get there ?\n", nextPVehicle);
+                    }
+                    else {
+                        auto pCVar6 = CollisionGeometry::Lookup(((pvehicle_.mLayoutPtr)->MODEL).mHash32);
+                        if ((pCVar6 == NULL) ||
+                            (CollisionGeometry::Collection::GetRoot(pCVar6) == NULL)) {
+                            bPrintf("Car %s has no valid collision geometry\n", (pvehicle_.mLayoutPtr)->CollectionName);
+                            goto skipPVehicle;
+                        }
+						Attrib::Attribute aAStack_b0;
+                        auto pAVar11 = Attrib::Instance::Get(&pvehicle_, 0, &aAStack_b0, getVltHash("car_tuning"));
+                        auto uVar8 = Attrib::Attribute::GetLength(pAVar11);
+                        //Attrib::Attribute::destructor(aAStack_b0); //not needed
+						if (uVar8 < 1) { //was uVar8 < 3
+                            bPrintf("Car %s does not have all the references to its physics tunings for all mode s. Ignored.\n", (pvehicle_.mLayoutPtr)->CollectionName);
+                            goto skipPVehicle;
+                        }
+                        //string.mAllocator.__inherit_0.mName =
+                        //    (bstl::base_allocator)s_EASTL_basic_string_822f81a0;
+                        //string.mpBegin = 0;
+                        //string.mpEnd = 0;
+                        //string.mpCapacity = 0;
+                        //eastl::basic_string<>::RangeInitialize
+                        //((basic_string<> *) & string, (char*)pMVar13);
+                        //pVVar9 = eastl::map<>::operator[](amStack_a0, (basic_string<>*)& string);
+                        //*pVVar9 = nextPVehicle;
+                        //if ((1 < string.mpCapacity - string.mpBegin) && (string.mpBegin != 0)) {
+                        //    FastMem::Free((FastMem*)&DAT_836cb740, (void*)string.mpBegin,
+                        //        string.mpCapacity - string.mpBegin,
+                        //        (char*)string.mAllocator.__inherit_0.mName);
+                        //}
+
+                        auto pvehicleHash = getVltHash((const char*)pvehicle_.mLayoutPtr->CollectionName);
+						//printf("Car %s added to list with hash %x\n", pvehicle_.mLayoutPtr->CollectionName, pvehicleHash);
+                        auto puVar2 = (UINT*)(this_->mCarList).__inherit_0.mpEnd;
+                        if (puVar2 < (UINT*)(this_->mCarList).__inherit_0.mpCapacity) {
+                            (this_->mCarList).__inherit_0.mpEnd = (int)(puVar2 + 1);
+                            if (puVar2 != NULL) {
+                                *puVar2 = pvehicleHash;
+                            }
+                        }
+                        else {
+                            eastl__vector_unsigned_int_bstl__allocator__DoInsertValue(&this_->mCarList, 0, puVar2, &pvehicleHash);
+                        }
+
+                    }
+                skipPVehicle:
+                    nextPVehicle = Attrib::Class::GetNextCollection(pvehicleClass, 0, nextPVehicle);
+                    Attrib::Instance::destructor(&pvehicle_);
+                    //peVar10 = cars_map.__inherit_0.mAnchor.mpNodeLeft;
+                }
+                //(this->mCarList).__inherit_0.mpEnd = (this->mCarList).__inherit_0.mpBegin;
+                //if (peVar10 != (eastl::rbtree_node_base*)&cars_map) {
+                //    do {
+                //        puVar2 = (uint*)(this->mCarList).__inherit_0.mpEnd;
+                //        if (puVar2 < (uint*)(this->mCarList).__inherit_0.mpCapacity) {
+                //            (this->mCarList).__inherit_0.mpEnd = (int)(puVar2 + 1);
+                //            if (puVar2 != NULL) {
+                //                *puVar2 = (uint)peVar10[2].mpNodeRight;
+                //            }
+                //        }
+                //        else {
+                //            eastl::vector<>::DoInsertValue
+                //            ((vector<> *) & this->mCarList, puVar2, (uint*)(peVar10 + 2));
+                //        }
+                //        peVar10 = (eastl::rbtree_node_base*)
+                //            eastl::RBTreeIncrement((rbtree_node_base*)peVar10);
+                //    } while (peVar10 != (eastl::rbtree_node_base*)&cars_map);
+                //}
+                //eastl::rbtree<>::DoNukeSubtree
+                //((rbtree<> *)amStack_a0,
+                //    (rbtree_node<> *)cars_map.__inherit_0.mAnchor.mpNodeParent);
+                //cars_map.__inherit_0.mAnchor.mpNodeRight = (eastl::rbtree_node_base*)&cars_map;
+                //cars_map.__inherit_0.mAnchor.mpNodeLeft = (eastl::rbtree_node_base*)&cars_map;
+                //cars_map.__inherit_0.mAnchor.mpNodeParent = NULL;
+                //cars_map.__inherit_0.mAnchor._12_4_ = cars_map.__inherit_0.mAnchor._12_4_ & 0xffffff;
+                //cars_map.__inherit_0.mnSize = 0;
+                SetCurrentCar(this_, 0, this_->mCurCarIndex);
+                RefreshBodyKitName(this_);
+                if (this_->mSubState == -1) {
+                    bPrintf("\"ERROR: Using an invalid FEStateManager!\"");
+                }
+                auto FVar3 = this_->mCurState;
+                this_->mCurState = STATE_MAIN;
+                this_->mPrevState = FVar3;
+                (*(this_->__vt)->HandleStateChange)(this_);
+            }
+            //eastl::rbtree<>::((rbtree<> *)amStack_a0, (rbtree_node<> *)cars_map.__inherit_0.mAnchor.mpNodeParent);
+
+		}
+	}
+
+    static bool __fastcall HasRideInfoChanged(FEDebugCarTestStateManager* this_) {
+        DWORD CVar3 = CARSLOTID_BADGING_BUMPER_SET_FRONT;
+        do {
+            auto iVar1 = RideInfo__GetPart(this_->mCurRideInfo, 0, CVar3);
+            auto iVar2 = RideInfo__GetPart(this_->mBackupRideInfo, 0, CVar3);
+            if (iVar2 != iVar1) {
+                return true;
+            }
+            CVar3++;
+        } while ((int)CVar3 < 0x73);
+        return false;
+    }
+
+    static void __fastcall JumpToFirstPart(FEDebugCarTestStateManager* this_) {
+        this_->mCurPartIndex = 0;
+        JumpToFirstKit(this_);
+    }
+    static void __fastcall JumpToLastPart(FEDebugCarTestStateManager* this_) {
+		this_->mCurPartIndex = this_->mNumCurParts - 1;
+        JumpToFirstKit(this_);
+    }
+
+    static void __fastcall SaveCustomizationData(FEDebugCarTestStateManager* param_1) {
+        if (HasRideInfoChanged(param_1)) BackupRideInfo(param_1);
+    }
+
+    //static void __fastcall ScrollNextBodyKitType(FEDebugCarTestStateManager* this_) {
+    //    int iVar1;
+    //    iVar1 = this_->mCurBodyKitType + 1;
+    //    if (1 < this_->mCurBodyKitType) {
+    //        iVar1 = 0;
+    //    }
+    //    this_->mCurBodyKitType = iVar1;
+    //    RefreshBodyKitName(this_);
+    //}
+    //static void __fastcall ScrollPrevBodyKitType(FEDebugCarTestStateManager* this_) {
+    //    int iVar1;
+    //    iVar1 = this_->mCurBodyKitType - 1;
+    //    if (this_->mCurBodyKitType < 1) {
+    //        iVar1 = 2;
+    //    }
+    //    this_->mCurBodyKitType = iVar1;
+    //    RefreshBodyKitName(this_);
+    //}
+
+    //static void __fastcall ScrollNextCar(FEDebugCarTestStateManager* this_) {
+    //    int iVar1;
+    //    if (this_->mCurPresetRideIndex != -1) return;
+    //    iVar1 = this_->mCurCarIndex + 1;
+    //    this_->mCurCarIndex = iVar1;
+    //    if ((this_->mCarList).__inherit_0.mpEnd - (this_->mCarList).__inherit_0.mpBegin >> 2 <= iVar1) {
+    //        this_->mCurCarIndex = 0;
+    //    }
+    //    SetCurrentCar(this_, 0, this_->mCurCarIndex);
+    //}
+    //static void __fastcall ScrollPrevCar(FEDebugCarTestStateManager* this_) {
+    //    int iVar1;
+    //    if (this_->mCurPresetRideIndex != -1) return;
+    //    iVar1 = this_->mCurCarIndex - 1;
+    //    this_->mCurCarIndex = iVar1;
+    //    if (iVar1 < 0) {
+    //        this_->mCurCarIndex = ((this_->mCarList).__inherit_0.mpEnd - (this_->mCarList).__inherit_0.mpBegin >> 2) + -1;
+    //    }
+    //    SetCurrentCar(this_, 0, this_->mCurCarIndex);
+    //}
+
+    //static void __fastcall ScrollNextCarSlot(FEDebugCarTestStateManager* this_) {
+    //    int iVar1;
+    //    RideInfo::SetPart(&this_->mCurRideInfo, 0, this_->mCurSlot, &this_->mpBackupPart, 1);
+    //    iVar1 = bSignedMod(this_->mCurSlot + 1, 0x73);
+    //    JumpToCarSlot(this_, 0, iVar1);
+    //}
+    //static void __fastcall ScrollPrevCarSlot(FEDebugCarTestStateManager* this_) {
+    //    int iVar1;
+    //    RideInfo::SetPart(&this_->mCurRideInfo, 0, this_->mCurSlot, &this_->mpBackupPart, 1);
+    //    iVar1 = bSignedMod(this_->mCurSlot - 1, 0x73);
+    //    JumpToCarSlot(this_, 0, iVar1);
+    //}
+
+    static void Init() {
+        FEDebugCarTestvftable.destructor = default_statemgr_vt->destructor; //TODO
+        FEDebugCarTestvftable.OnMovieComplete = default_statemgr_vt->OnMovieComplete;
+        FEDebugCarTestvftable.OnNotifySound = default_statemgr_vt->OnNotifySound;
+        FEDebugCarTestvftable.OnOnlineDisconnect = default_statemgr_vt->OnOnlineDisconnect;
+        FEDebugCarTestvftable.OnOnlineGameDisconnect = default_statemgr_vt->OnOnlineGameDisconnect;
+        FEDebugCarTestvftable.OnPadButton = default_statemgr_vt->OnPadButton;
+        FEDebugCarTestvftable.OnPadButtonRelease = default_statemgr_vt->OnPadButtonRelease;
+        FEDebugCarTestvftable.OnScreenTick = default_statemgr_vt->OnScreenTick;
+        FEDebugCarTestvftable.OnMouseMoveLeft = default_statemgr_vt->OnMouseMoveLeft;
+        FEDebugCarTestvftable.OnMouseMoveRight = default_statemgr_vt->OnMouseMoveRight;
+        FEDebugCarTestvftable.SetCanSkipMovie = default_statemgr_vt->SetCanSkipMovie;
+        FEDebugCarTestvftable.GetCanSkipMovie = default_statemgr_vt->GetCanSkipMovie;
+        FEDebugCarTestvftable.Push = default_statemgr_vt->Push;
+        FEDebugCarTestvftable.Start = reinterpret_cast<decltype(FEDebugCarTestvftable.Start)>(Start); //TODO + purecall
+        FEDebugCarTestvftable.SetInitialOption = default_statemgr_vt->SetInitialOption;
+        FEDebugCarTestvftable.HandleAutosave = default_statemgr_vt->HandleAutosave;
+        FEDebugCarTestvftable.HandleScreenLeave = default_statemgr_vt->HandleScreenLeave;
+        FEDebugCarTestvftable.HandleButtonPressed = default_statemgr_vt->HandleButtonPressed;
+        FEDebugCarTestvftable.HandleButtonHighlight = default_statemgr_vt->HandleButtonHighlight;
+        FEDebugCarTestvftable.HandleChildFlowStart = default_statemgr_vt->HandleChildFlowStart;
+        FEDebugCarTestvftable.HandleChildFlowDone = default_statemgr_vt->HandleChildFlowDone;
+        FEDebugCarTestvftable.HandleEasterEggActivated = default_statemgr_vt->HandleEasterEggActivated;
+        FEDebugCarTestvftable.HandleEnterComplete = reinterpret_cast<decltype(FEDebugCarTestvftable.HandleEnterComplete)>(HandleEnterComplete); //TODO
+        FEDebugCarTestvftable.HandleEvent = default_statemgr_vt->HandleEvent;
+        FEDebugCarTestvftable.HandleExitAll = default_statemgr_vt->HandleExitAll;
+        FEDebugCarTestvftable.HandleClearStack = default_statemgr_vt->HandleClearStack;
+        FEDebugCarTestvftable.HandleExitComplete = default_statemgr_vt->HandleExitComplete;
+		FEDebugCarTestvftable.HandleFlowDone = reinterpret_cast<decltype(FEDebugCarTestvftable.HandleFlowDone)>(HandleFlowDone); //TODO -> SetShaperLightCarsFE(FECarShaperRigDefault);
+		FEDebugCarTestvftable.HandleIsGameMode = default_statemgr_vt->HandleIsGameMode; //return 0 and its by the end on the xbox decomp, check position
+        FEDebugCarTestvftable.HandleMouseChanged = default_statemgr_vt->HandleMouseChanged;
+        FEDebugCarTestvftable.HandleMouseWheelDown = default_statemgr_vt->HandleMouseWheelDown;
+        FEDebugCarTestvftable.HandleMouseWheelUp = default_statemgr_vt->HandleMouseWheelUp;
+        FEDebugCarTestvftable.HandleMovieComplete = default_statemgr_vt->HandleMovieComplete;
+        FEDebugCarTestvftable.HandleMovieStarted = default_statemgr_vt->HandleMovieStarted;
+        FEDebugCarTestvftable.HandleNotifySound = default_statemgr_vt->HandleNotifySound; //returns param_3
+        FEDebugCarTestvftable.HandleOnlineDisconnect = default_statemgr_vt->HandleOnlineDisconnect;
+        FEDebugCarTestvftable.HandleOnlineGameDisconnect = default_statemgr_vt->HandleOnlineGameDisconnect;
+		FEDebugCarTestvftable.HandleOptionHighlighted = default_statemgr_vt->HandleOptionHighlighted;
+		FEDebugCarTestvftable.HandleOptionSelected = default_statemgr_vt->HandleOptionSelected;
+		FEDebugCarTestvftable.HandlePadAccept = reinterpret_cast<decltype(FEDebugCarTestvftable.HandlePadAccept)>(HandlePadAccept); //TODO
+		FEDebugCarTestvftable.HandlePadBack = reinterpret_cast<decltype(FEDebugCarTestvftable.HandlePadBack)>(HandlePadBack); //TODO
+        FEDebugCarTestvftable.HandlePadDown = default_statemgr_vt->HandlePadDown;
+        FEDebugCarTestvftable.HandlePadButton0 = default_statemgr_vt->HandlePadButton0;
+        FEDebugCarTestvftable.HandlePadButton1 = default_statemgr_vt->HandlePadButton1;
+        FEDebugCarTestvftable.HandlePadButton2 = default_statemgr_vt->HandlePadButton2;
+        FEDebugCarTestvftable.HandlePadButton3 = default_statemgr_vt->HandlePadButton3;
+		FEDebugCarTestvftable.HandlePadButton4 = reinterpret_cast<decltype(FEDebugCarTestvftable.HandlePadButton4)>(HandlePadButton4); //TODO
+		FEDebugCarTestvftable.HandlePadButton5 = reinterpret_cast<decltype(FEDebugCarTestvftable.HandlePadButton5)>(HandlePadButton5); //TODO
+        FEDebugCarTestvftable.HandlePadButton6 = default_statemgr_vt->HandlePadButton6;
+        FEDebugCarTestvftable.HandlePadButton7 = default_statemgr_vt->HandlePadButton7;
+        FEDebugCarTestvftable.HandlePadButton8 = default_statemgr_vt->HandlePadButton8;
+        FEDebugCarTestvftable.HandlePadButton9 = default_statemgr_vt->HandlePadButton9;
+        FEDebugCarTestvftable.HandlePadButton0Release = default_statemgr_vt->HandlePadButton0Release;
+        FEDebugCarTestvftable.HandlePadButton1Release = default_statemgr_vt->HandlePadButton1Release;
+        FEDebugCarTestvftable.HandlePadButton2Release = default_statemgr_vt->HandlePadButton2Release;
+        FEDebugCarTestvftable.HandlePadButton3Release = default_statemgr_vt->HandlePadButton3Release;
+        FEDebugCarTestvftable.HandlePadButton4Release = default_statemgr_vt->HandlePadButton4Release;
+        FEDebugCarTestvftable.HandlePadButton5Release = default_statemgr_vt->HandlePadButton5Release;
+        FEDebugCarTestvftable.HandlePadButton6Release = default_statemgr_vt->HandlePadButton6Release;
+        FEDebugCarTestvftable.HandlePadButton7Release = default_statemgr_vt->HandlePadButton7Release;
+        FEDebugCarTestvftable.HandlePadButton8Release = default_statemgr_vt->HandlePadButton8Release;
+        FEDebugCarTestvftable.HandlePadButton9Release = default_statemgr_vt->HandlePadButton9Release;
+        FEDebugCarTestvftable.HandleLTrigger = default_statemgr_vt->HandleLTrigger;
+        FEDebugCarTestvftable.HandleLTriggerRelease = default_statemgr_vt->HandleLTriggerRelease;
+        FEDebugCarTestvftable.HandlePadLeft = default_statemgr_vt->HandlePadLeft;
+        FEDebugCarTestvftable.HandlePadUp = default_statemgr_vt->HandlePadUp;
+        FEDebugCarTestvftable.HandlePadRight = default_statemgr_vt->HandlePadRight;
+        FEDebugCarTestvftable.HandleTreePadRight = default_statemgr_vt->HandleTreePadRight;
+        FEDebugCarTestvftable.HandlePadStart = default_statemgr_vt->HandlePadStart;
+        FEDebugCarTestvftable.HandlePadQuit = default_statemgr_vt->HandlePadQuit;
+        FEDebugCarTestvftable.HandleRefresh = default_statemgr_vt->HandleRefresh;
+		FEDebugCarTestvftable.HandleRTrigger = default_statemgr_vt->HandleRTrigger;
+        FEDebugCarTestvftable.HandleRTriggerRelease = default_statemgr_vt->HandleRTriggerRelease;
+		FEDebugCarTestvftable.HandleScreenConstructed = default_statemgr_vt->HandleScreenConstructed;
+        FEDebugCarTestvftable.HandleScreenDestructed = default_statemgr_vt->HandleScreenDestructed;
+        FEDebugCarTestvftable.HandleScreenDestructing = default_statemgr_vt->HandleScreenDestructing;
+        FEDebugCarTestvftable.HandleScreenTick = default_statemgr_vt->HandleScreenTick;
+        FEDebugCarTestvftable.HandleGameTick = default_statemgr_vt->HandleGameTick;
+        FEDebugCarTestvftable.HandleMouseMoveLeft = default_statemgr_vt->HandleMouseMoveLeft;
+        FEDebugCarTestvftable.HandleMouseMoveRight = default_statemgr_vt->HandleMouseMoveRight;
+        FEDebugCarTestvftable.HandleScreenTimeout = default_statemgr_vt->HandleScreenTimeout;
+        FEDebugCarTestvftable.HandleShowDialog = default_statemgr_vt->HandleShowDialog;
+        FEDebugCarTestvftable.HandleSignInComplete = default_statemgr_vt->HandleSignInComplete;
+        FEDebugCarTestvftable.HandleStateChange = default_statemgr_vt->HandleStateChange;
+        FEDebugCarTestvftable.HandleWidgetValueChanged = default_statemgr_vt->HandleWidgetValueChanged;
+
+        BackupRideInfo = (void(__fastcall*)(FEDebugCarTestStateManager*))0x0053c440;
+        RefreshPartData = (void(__fastcall*)(FEDebugCarTestStateManager*))0x00559d90;
+        JumpToKit = (void(__fastcall*)(FEDebugCarTestStateManager*, DWORD, DBCarPart*))0x0055a140;
+        JumpToFirstKit = (void(__fastcall*)(FEDebugCarTestStateManager*))0x00566c60;
+        JumpToCarSlot = (void(__fastcall*)(FEDebugCarTestStateManager*, DWORD, int))0x005791a0;
+        SetCurrentCar = (void(__fastcall*)(FEDebugCarTestStateManager*, DWORD, UINT))0x00585bb0;
+        JumpToPresetRide = (void(__fastcall*)(FEDebugCarTestStateManager*, DWORD, UINT))0x00585dc0;
+        RefreshBodyKitName = (void(__fastcall*)(FEDebugCarTestStateManager*))0x00559fa0;
+        JumpToLastKit = (void(__fastcall*)(FEDebugCarTestStateManager*))0x00566cd0;
+        ScrollPrevBodyKitNumber = (void(__fastcall*)(FEDebugCarTestStateManager*))0x00566b90;
+        ScrollNextBodyKitNumber = (void(__fastcall*)(FEDebugCarTestStateManager*))0x00566c00;
+        ScrollPrevPart = (void(__fastcall*)(FEDebugCarTestStateManager*))0x0056fcc0;
+        ScrollNextPart = (void(__fastcall*)(FEDebugCarTestStateManager*))0x0056fb70;
+        ScrollNextKit = (void(__fastcall*)(FEDebugCarTestStateManager*))0x0056fdf0;
+        ScrollPrevKit = (void(__fastcall*)(FEDebugCarTestStateManager*))0x0056fe80;
+        ScrollNextPresetRide = (void(__fastcall*)(FEDebugCarTestStateManager*))0x00591d00;
+        ScrollPrevPresetRide = (void(__fastcall*)(FEDebugCarTestStateManager*))0x00591db0;
+
+        *TheDebugCarTestStateManager = (FEDebugCarTestStateManager*)MemoryAlloc(0x3a3c, "FEDebugCarTestStateManager", *MemBlock_Global);
+        *TheDebugCarTestStateManager = new (*TheDebugCarTestStateManager) FEDebugCarTestStateManager();
+    }
+};
 
 namespace ucetesting {
     using namespace std;
@@ -295,556 +1036,6 @@ namespace ucetesting {
 
     }
 
-    //cancelled VinylsTransformMenu (decals do the same job)
-    /*namespace VinylsTransformMenu {
-
-        //NOT INCLUDED
-
-        auto VinylCanSkew = (bool(__fastcall*)(void* this_)) 0x005d4c80;
-        auto VinylHasMirror = (bool(__fastcall*)(void* this_)) 0x005cdd50;
-        auto VinylNotFullbody = (bool(__fastcall*)(void* this_)) 0x005d2670;
-        auto VinylHasColours = (bool(__fastcall*)(void* this_)) 0x005cdd10;
-
-        auto FETreeDataNode__CopyLabel = (void* (__fastcall*)(FETreeDataNode * this_, DWORD unaff, char* name))0x00536620;
-
-#define CUST_VINYL_MOVE 0xAF236425
-#define CUST_VINYL_SCALE 0x93F58F16
-#define CUST_VINYL_ROTATE 0x1135ADDD
-#define CUST_VINYL_SKEW 0xAF269B48
-#define CUST_VINYL_FLIP 0xAF1F7F19
-#define CUST_VINYL_MIRROR 0x51E7EA9
-#define CUST_VINYL_COLOR 0x92DACACD
-
-        void __fastcall SetupVinylTransformMenu(void* this_, DWORD) {
-            FETreeDataNode* curTreeNode;
-            char* pcVar4;
-            //DWORD uVar9;
-            //DWORD uVar10;
-            bNode local_14;
-            bNode* current;
-            char local_4;
-
-            bool cannotSkew = VinylCanSkew(*(void**)((int)this_ + 0x50));
-            bool hasMirror = VinylHasMirror(*(void**)((int)this_ + 0x50));
-            bool notFullbody = VinylNotFullbody(*(void**)((int)this_ + 0x50));
-            bool hasColours = VinylHasColours(*(void**)((int)this_ + 0x50));
-
-            local_4 = 0;
-
-            local_14.prev = &local_14;
-            local_14.next = local_14.prev;
-
-            if (notFullbody) {
-                local_14.next = local_14.prev;
-
-                curTreeNode = (FETreeDataNode*)MemoryAlloc(0x2c, "FETreeDataNode", *MemBlock_FE);
-                local_4 = 1;
-                if (curTreeNode == (FETreeDataNode*)0x0) {
-                    curTreeNode = (FETreeDataNode*)0x0;
-                }
-                else {
-                    pcVar4 = getLocalizedString(CUST_VINYL_MOVE);
-                    curTreeNode->vftable = FETreeDataNode_vftable;
-                    curTreeNode->mValue = 0;
-                    curTreeNode->mLabelHash = 0xffffffff;
-                    curTreeNode->mData = 0xffffffff;
-                    curTreeNode->mId = 0x9f;
-                    curTreeNode->mType = 0;
-                    curTreeNode->mpLabel = (char*)0x0;
-                    curTreeNode->mpStringVal = 0;
-                    curTreeNode->mbEnabled = 1;
-                    FETreeDataNode__CopyLabel(curTreeNode, 0, pcVar4);
-                }
-                local_4 = 0;
-                if (curTreeNode == (FETreeDataNode*)0x0) {
-                    current = (bNode*)0x0;
-                }
-                else {
-                    current = &curTreeNode->node;
-                }
-                (local_14.next)->prev = current;
-                current->next = local_14.next;
-                current->prev = &local_14;
-                local_14.next = current;
-
-
-
-                curTreeNode = (FETreeDataNode*)MemoryAlloc(0x2c, "FETreeDataNode", *MemBlock_FE);
-                local_4 = 2;
-                if (curTreeNode == (FETreeDataNode*)0x0) {
-                    curTreeNode = (FETreeDataNode*)0x0;
-                }
-                else {
-                    pcVar4 = getLocalizedString(CUST_VINYL_SCALE);
-                    curTreeNode->vftable = FETreeDataNode_vftable;
-                    curTreeNode->mValue = 0;
-                    curTreeNode->mLabelHash = 0xffffffff;
-                    curTreeNode->mData = 0xffffffff;
-                    curTreeNode->mId = 0xa0;
-                    curTreeNode->mType = 0;
-                    curTreeNode->mpLabel = (char*)0x0;
-                    curTreeNode->mpStringVal = 0;
-                    curTreeNode->mbEnabled = 1;
-                    FETreeDataNode__CopyLabel(curTreeNode, 0, pcVar4);
-                }
-                local_4 = 0;
-                if (curTreeNode == (FETreeDataNode*)0x0) {
-                    current = (bNode*)0x0;
-                }
-                else {
-                    current = &curTreeNode->node;
-                }
-                (local_14.next)->prev = current;
-                current->next = local_14.next;
-                current->prev = &local_14;
-                local_14.next = current;
-
-
-
-                curTreeNode = (FETreeDataNode*)MemoryAlloc(0x2c, "FETreeDataNode", *MemBlock_FE);
-                local_4 = 3;
-                if (curTreeNode == (FETreeDataNode*)0x0) {
-                    curTreeNode = (FETreeDataNode*)0x0;
-                }
-                else {
-                    pcVar4 = getLocalizedString(CUST_VINYL_ROTATE);
-                    curTreeNode->vftable = FETreeDataNode_vftable;
-                    curTreeNode->mValue = 0;
-                    curTreeNode->mLabelHash = 0xffffffff;
-                    curTreeNode->mData = 0xffffffff;
-                    curTreeNode->mId = 0xa1;
-                    curTreeNode->mType = 0;
-                    curTreeNode->mpLabel = (char*)0x0;
-                    curTreeNode->mpStringVal = 0;
-                    curTreeNode->mbEnabled = 1;
-                    FETreeDataNode__CopyLabel(curTreeNode, 0, pcVar4);
-                }
-                local_4 = 0;
-                if (curTreeNode == (FETreeDataNode*)0x0) {
-                    current = (bNode*)0x0;
-                }
-                else {
-                    current = &curTreeNode->node;
-                }
-                (local_14.next)->prev = current;
-                current->next = local_14.next;
-                current->prev = &local_14;
-                local_14.next = current;
-
-
-                if (!cannotSkew) {
-                    curTreeNode = (FETreeDataNode*)
-                        MemoryAlloc(0x2c, "FETreeDataNode", *MemBlock_FE);
-                    local_4 = 4;
-                    if (curTreeNode == (FETreeDataNode*)0x0) {
-                        curTreeNode = (FETreeDataNode*)0x0;
-                    }
-                    else {
-                        curTreeNode = FETreeDataNode_constructor(curTreeNode, 0, 0xa2, getLocalizedString(CUST_VINYL_SKEW), 0xffffffff, 0xffffffff);
-                    }
-                    if (curTreeNode == (FETreeDataNode*)0x0) {
-                        current = (bNode*)0x0;
-                    }
-                    else {
-                        current = &curTreeNode->node;
-                    }
-                    (local_14.next)->prev = current;
-                    current->next = local_14.next;
-                    current->prev = &local_14;
-                    local_14.next = current;
-                }
-
-
-                local_4 = 0;
-                curTreeNode = (FETreeDataNode*)MemoryAlloc(0x2c, "FETreeDataNode", *MemBlock_FE);
-                local_4 = 5;
-                if (curTreeNode == (FETreeDataNode*)0x0) {
-                    curTreeNode = (FETreeDataNode*)0x0;
-                }
-                else {
-                    pcVar4 = getLocalizedString(CUST_VINYL_FLIP);
-                    curTreeNode->vftable = FETreeDataNode_vftable;
-                    curTreeNode->mValue = 0;
-                    curTreeNode->mLabelHash = 0xffffffff;
-                    curTreeNode->mData = 0xffffffff;
-                    curTreeNode->mId = 0xa3;
-                    curTreeNode->mType = 0;
-                    curTreeNode->mpLabel = (char*)0x0;
-                    curTreeNode->mpStringVal = 0;
-                    curTreeNode->mbEnabled = 1;
-                    FETreeDataNode__CopyLabel(curTreeNode, 0, pcVar4);
-                }
-
-                local_4 = 0;
-                if (curTreeNode == (FETreeDataNode*)0x0) {
-                    current = (bNode*)0x0;
-                }
-                else {
-                    current = &curTreeNode->node;
-                }
-                (local_14.next)->prev = current;
-                current->next = local_14.next;
-                current->prev = &local_14;
-                local_14.next = current;
-
-
-                if (hasMirror) {
-                    curTreeNode = (FETreeDataNode*)MemoryAlloc(0x2c, "FETreeDataNode", *MemBlock_FE);
-                    local_4 = 6;
-                    if (curTreeNode == (FETreeDataNode*)0x0) {
-                        curTreeNode = (FETreeDataNode*)0x0;
-                    }
-                    else {
-                        curTreeNode = FETreeDataNode_constructor(curTreeNode, 0, 0xa4, getLocalizedString(CUST_VINYL_MIRROR), 0xffffffff, 0xffffffff);
-                    }
-                    if (curTreeNode == (FETreeDataNode*)0x0) {
-                        current = (bNode*)0x0;
-                    }
-                    else {
-                        current = &curTreeNode->node;
-                    }
-                    (local_14.next)->prev = current;
-                    current->next = local_14.next;
-                    current->prev = &local_14;
-                    local_14.next = current;
-                }
-            }
-
-
-
-            local_4 = 0;
-            if (hasColours) {
-                curTreeNode = (FETreeDataNode*)MemoryAlloc(0x2c, "FETreeDataNode", *MemBlock_FE);
-                local_4 = 7;
-                if (curTreeNode == (FETreeDataNode*)0x0) {
-                    curTreeNode = (FETreeDataNode*)0x0;
-                }
-                else {
-                    pcVar4 = getLocalizedString(CUST_VINYL_COLOR);
-                    curTreeNode->vftable = FETreeDataNode_vftable;
-                    curTreeNode->mValue = 0;
-                    curTreeNode->mLabelHash = 0xffffffff;
-                    curTreeNode->mData = 0xffffffff;
-                    curTreeNode->mId = 0xa5;
-                    curTreeNode->mType = 0;
-                    curTreeNode->mpLabel = (char*)0x0;
-                    curTreeNode->mpStringVal = 0;
-                    curTreeNode->mbEnabled = 1;
-                    FETreeDataNode__CopyLabel(curTreeNode, 0, pcVar4);
-                }
-                local_4 = 0;
-                if (curTreeNode == (FETreeDataNode*)0x0) {
-                    current = (bNode*)0x0;
-                }
-                else {
-                    current = &curTreeNode->node;
-                }
-                (local_14.next)->prev = current;
-                current->next = local_14.next;
-                current->prev = &local_14;
-                local_14.next = current;
-            }
-
-
-
-
-            curTreeNode = (FETreeDataNode*)MemoryAlloc(0x2c, "FETreeDataNode", *MemBlock_FE);
-            local_4 = 8;
-            if (curTreeNode == (FETreeDataNode*)0x0) {
-                curTreeNode = (FETreeDataNode*)0x0;
-            }
-            else {
-                curTreeNode = FETreeDataNode_constructor(curTreeNode, 0, 0xa6, (char*)"ROBER LE MENU ITEM", 0xffffffff, 0xffffffff);
-            }
-            if (curTreeNode == (FETreeDataNode*)0x0) {
-                current = (bNode*)0x0;
-            }
-            else {
-                current = &curTreeNode->node;
-            }
-            (local_14.next)->prev = current;
-            current->next = local_14.next;
-            current->prev = &local_14;
-            local_14.next = current;
-
-
-            curTreeNode = (FETreeDataNode*)MemoryAlloc(0x2c, "FETreeDataNode", *MemBlock_FE);
-            local_4 = 9;
-            if (curTreeNode == (FETreeDataNode*)0x0) {
-                curTreeNode = (FETreeDataNode*)0x0;
-            }
-            else {
-                curTreeNode = FETreeDataNode_constructor(curTreeNode, 0, 0xa7, (char*)"this fucking sucks", 0xffffffff, 0xffffffff);
-            }
-            if (curTreeNode == (FETreeDataNode*)0x0) {
-                current = (bNode*)0x0;
-            }
-            else {
-                current = &curTreeNode->node;
-            }
-            (local_14.next)->prev = current;
-            current->next = local_14.next;
-            current->prev = &local_14;
-            local_14.next = current;
-
-
-
-
-
-
-
-
-            int iVar3 = bList__traverse__getlength(&local_14, 0, 0x0);
-            *(DWORD*)((int)this_ + 0x14) = *(DWORD*)((int)this_ + 4);
-
-            DWORD vftable = *(DWORD*)this_;
-
-
-            if (iVar3 < 1) {
-                *(DWORD*)((int)this_ + 4) = 9;
-
-                //              pcVar1 = *(code **)(*this + 0x14c); (*pcVar1)(this); 
-                //(**(code **)(*this + 0x14c))(this); 
-                //(**(code **)(*this + 0x144))(this);
-
-                ((void(__fastcall*)(void*)) * (DWORD*)(vftable + 0x14c))   (this_);
-                ((void(__fastcall*)(void*)) * (DWORD*)(vftable + 0x144))   (this_); //show popup "This vinyl is not customizable"
-            }
-            else {
-                *(DWORD*)((int)this_ + 4) = 3;
-                //(**(code **)(*this + 0x14c))(this);
-                ((void(__fastcall*)(void*)) * (DWORD*)(vftable + 0x14c))   (this_); //0x594990
-
-                auto this_00 = FEScreenManager__GetScreen(*FEScreenManager, 0, TreeMenu_Customize);
-                FE__AptMenuTree__AddLevel(this_00, 0, &local_14, 0); //fucking dies (this_00 == 0)
-            }
-            //    local_4 = 0xffffffff;
-            bTList_destructor(&local_14);
-
-
-
-        }
-
-    }*/
-
-
-    //nothing left
-    namespace feCarsShopTroles {
-
-        //auto FUN_addCarToRegion_00518220 = (void(__fastcall*)(DWORD this_, DWORD unaff, DWORD, FECarRecord*)) 0x00518220;
-        //auto FUN_00507030 = (bool(__fastcall*)(DWORD * this_)) 0x00507030;
-        //auto SavegameCar_update_00507610 = (void(__fastcall*)(FECarRecord * this_)) 0x00507610;
-        //auto FUN_vltnode_clearFromMem_00462550 = (void(__fastcall*)(DWORD * this_)) 0x00462550; //Attrib::Instance::destructor
-
-        /*
-        FECarRecord* cachedTrollerCarRecord = new FECarRecord();
-        DWORD lastIndex;
-
-        DWORD FECarLotStateManager;
-
-        FECarRecord* __fastcall MakeCarRecord(DWORD PlayerCarDB, DWORD, DWORD Handle) {
-            if (FECarLotStateManager == NULL) return cachedTrollerCarRecord;
-            if (lastIndex != *(int*)(FECarLotStateManager + 0xc4)) {
-                lastIndex = *(int*)(FECarLotStateManager + 0xc4);
-                printf("troles\n");
-
-                DALVehicleCommands::CarInfo* carInfo = (DALVehicleCommands::CarInfo*)(**(int**)(FECarLotStateManager + 0x98) + *(int*)(FECarLotStateManager + 0xc4) * 0x28);
-
-                Attrib::Gen::pvehicle pvehicle;
-                Attrib::Gen::pvehicle::constructor(&pvehicle, 0, carInfo->carLogoHashpvehicleKey, 0);
-
-                printf("pvehicle %s cost %d\n", pvehicle.mLayoutPtr->CollectionName, carInfo->carCost);
-
-                //cachedTrollerCarRecord = new FECarRecord();
-                cachedTrollerCarRecord->handle = carInfo->handle; //-1
-                cachedTrollerCarRecord->frontend = pvehicle.mLayoutPtr->frontend.mCollectionKey;
-                cachedTrollerCarRecord->pvehicle = Attrib::Instance::GetCollectionKey((Attrib::Instance*)&pvehicle);
-                cachedTrollerCarRecord->preset = 0;
-                cachedTrollerCarRecord->filterBits = carInfo->region | 0x1;
-                cachedTrollerCarRecord->customization = -1;
-                cachedTrollerCarRecord->careerHandle = -1;
-                cachedTrollerCarRecord->isPresetSkin = 0;
-                cachedTrollerCarRecord->isPinkSlip = 0;
-
-                Attrib::Instance::destructor((Attrib::Instance*)&pvehicle);
-            }
-
-            return cachedTrollerCarRecord;
-        }
-
-        __declspec(naked) void MakeCarRecord_esi() {
-            __asm {
-                mov FECarLotStateManager, esi;
-                jmp MakeCarRecord;
-            }
-        }
-        */
-    }
-
-    //nothing left
-    namespace raceMusic {
-
-        //previous stuff
-        /*
-        DWORD MusicLogic__Ready_detour_back = 0x004a523d;
-        DWORD MusicLogic__RaceMusic_halfway = 0x00468787;
-        __declspec(naked) void MusicLogic__Ready_detour() {
-            __asm {
-                jz cont;
-                jmp MusicLogic__Ready_detour_back;
-
-            cont:
-                //play music here
-
-                pop esi;
-                pop edi;
-                push esi;
-                mov esi, ecx;
-                jmp MusicLogic__RaceMusic_halfway; //the idea is not too bad but it misses initialization ?
-                //        ret 0x4;
-            }
-        }
-        */
-
-    }
-
-    namespace unrestrictedCarTextures {
-
-        int numTexturesInLastTPK = 0; //in last loaded tpk
-        DWORD texturesInLastTPK[64];
-        bool doTexListing = false;
-
-        void __cdecl readTextures(DWORD ecx) {
-            //if (!doTexListing) return;
-
-        //    cout << "TPK TexList @" << (DWORD*)ecx << "\n";
-            DWORD blockLength = *(DWORD*)(ecx + 4);
-            //    cout << "Length " << blockLength << "\n";
-            //    cout << "Num textures " << blockLength / 8 << "\n";
-
-            numTexturesInLastTPK = blockLength / 8;
-            if (numTexturesInLastTPK > 64) numTexturesInLastTPK = 64;
-
-            int i = 0;
-            for (int off = 8; off <= blockLength; off += 8) {
-                //        cout << "Texture hash " << (DWORD*)(*(DWORD*)(ecx + off)) << "\n";
-                texturesInLastTPK[i] = *(DWORD*)(ecx + off);
-                i++;
-                if (i > 63) break;
-            }
-        }
-
-        DWORD TexList_detour_return = 0x0052a5d8;
-        __declspec(naked) void TexList_detour() {
-            __asm {
-                pushad;
-                push ecx;
-                call readTextures;
-                pop ecx;
-                popad;
-                lea eax, [ecx + 0x8];
-                mov dword ptr[edi + 0x74], eax;
-                mov eax, dword ptr[ecx + 0x4];
-                shr eax, 0x3;
-                mov ebx, eax;
-                jmp TexList_detour_return;
-            }
-        }
-
-        auto getXNAME_String = (char* (__cdecl*)(DWORD)) 0x00817940;
-        void __cdecl loadCarTexturesReplacement(DWORD storage, DWORD CarRenderClass43c, DWORD) {
-            memset((void*)storage, 0, 0x3e4);
-            int texCount = 0;
-
-            char* xname = getXNAME_String(*(DWORD*)CarRenderClass43c);
-            char cbuf[128];
-            sprintf_s(cbuf, "%s_SKIN1", xname);
-            *(DWORD*)(storage + 0x330) = getBinHash(cbuf);
-
-            ((DWORD*)storage)[texCount] = getBinHash(cbuf);
-            texCount++;
-
-            for (int i = 0; i < numTexturesInLastTPK; i++) {
-                ((DWORD*)storage)[texCount] = texturesInLastTPK[i];
-                texCount++;
-            }
-
-
-
-
-            *(DWORD*)(storage + 0x32c) = texCount * 4;
-            *(DWORD*)(storage + 0x328) = texCount;
-
-
-        }
-
-        void __fastcall enableTexListingDetour(DWORD ecx, DWORD edx, DWORD v1) {
-            doTexListing = true;
-        }
-        void __fastcall disableTexListingDetour(DWORD ecx, DWORD edx, DWORD v1) {
-            doTexListing = false;
-        }
-
-    }
-
-    //nothing left
-    namespace experimentalCrashFixes {
-
-
-        //implemented but slightly differently
-        /*
-        auto GetAmountFree_004ac600 = (DWORD(__fastcall*)(DWORD MemoryPool)) 0x004ac600;
-        auto EA__Thread__Mutex__Lock_00977480 = (void(__fastcall*)(DWORD, DWORD edx, DWORD)) 0x00977480;
-        auto EA__Thread__Mutex__Unlock_00977540 = (void(__fastcall*)(DWORD)) 0x00977540;
-        auto FUN_MemoryPoolDebug_004ad7d0 = (void(__fastcall*)(DWORD MemoryPool, DWORD edx, DWORD min, DWORD max)) 0x004ad7d0;
-        auto VerifyPoolIntegrity_004ade80 = (void(__fastcall*)(DWORD MemoryPool, DWORD edx, bool)) 0x004ade80;
-
-        auto DAT_00b6d85c = 0x00b6d85c;
-
-        bool crashDebuggingStarted = false;
-
-        DWORD __fastcall GetAmountFree_004ac600_wrapper(DWORD this_) {
-            DWORD puVar2;
-            DWORD iVar1;
-            DWORD ppFVar1;
-
-            EA__Thread__Mutex__Lock_00977480(*(DWORD*)(this_ + 0x78), 0, DAT_00b6d85c);
-            puVar2 = *(DWORD*)(this_ + 4);
-            iVar1 = 0;
-            while ((DWORD*)puVar2 != (DWORD*)(this_ + 4)) {
-                ppFVar1 = puVar2 + 8;
-                // game crashed here during a race
-                // region related to memory
-
-                if (
-                    puVar2 == 0 || //puVar2 < 0x400000 || puVar2 > 0x40000000
-                    IsBadReadPtr((DWORD*)puVar2, 1)
-                    ) {
-                    //BAD POINTER
-                    if (!crashDebuggingStarted) {
-                        crashDebuggingStarted = true;
-                        cout << "Bad pointer in memory pool stuff\a\n";
-
-                        //                FUN_MemoryPoolDebug_004ad7d0(this_, 0, 0, 100);
-                        VerifyPoolIntegrity_004ade80(this_, 0, true);
-                        crashDebuggingStarted = false;
-                    }
-                    break;
-                }
-
-                puVar2 = *(DWORD*)puVar2;
-                if (iVar1 < *(DWORD*)ppFVar1) {
-                    iVar1 = *(DWORD*)ppFVar1;
-                }
-            }
-            EA__Thread__Mutex__Unlock_00977540(*(DWORD*)(this_ + 0x78));
-            return iVar1;
-        }
-        */
-
-    }
-
-
 
 
     //UC 1.18
@@ -1112,20 +1303,71 @@ namespace ucetesting {
         modscript.flush();
     }
 
-    //ok
+
+    namespace DebugCarTestHelpers {
+
+        auto FETreeData__GetChildren = (void (__cdecl*)(DWORD, bNode*)) 0x0;
+        void __cdecl FETreeData__GetChildren_wrapper(DWORD menuid, bNode* children) {
+            FETreeData__GetChildren(menuid, children);
+            AddFETreeDataNode(0x99, 0x76b8d537, *children);
+        }
+
+        //TODO change HandleOptionSelected
+        //TODO all StateManager stuff
+
+		auto FUN_0054a930 = (void(__fastcall*)(FEStateManager * FEOptions, DWORD edx, void* stateManager, int param_3)) 0x0054a930;
+
+        void __stdcall FEPause_HandleOptSel_DebugCarTest(FEStateManager* FEOptions) {
+            //printf("DebugCarTest selected\n");
+			FEDebugCarTestStateManager::Init();
+            FEOptions->mSubState = 3;
+            //DAT_835aff30 = 0x19;
+            //FEStateManager::OnClearStack(FEOptions);
+            FUN_0054a930(FEOptions, 0, *TheDebugCarTestStateManager, 0x19);
+		}
+
+        DWORD FEPause_HandleOptSel_DetourReturn_default = 0x0058e679;
+        DWORD FEPause_HandleOptSel_DetourReturn = 0x0058e68e;
+        __declspec(naked) void FEPause_HandleOptSel_Detour() {
+            __asm {
+                cmp eax, 0x7a; //new option
+				je DebugCarTestSelected;
+
+				lea ecx, [esp + 0x14];
+                push ecx;
+                push ebp;
+                jmp FEPause_HandleOptSel_DetourReturn_default;
+
+            DebugCarTestSelected:
+                pushad;
+                push esi;
+                call FEPause_HandleOptSel_DebugCarTest;
+                popad;
+                jmp FEPause_HandleOptSel_DetourReturn;
+            }
+		}
+
+
+        void Inject() {
+            switch (CURRENT_GAME_VERSION) {
+                case UC_1_21:
+                    //debug car test
+                    FETreeData__GetChildren = utils::call(0x00583aa7, FETreeData__GetChildren_wrapper);
+
+                    //menu
+					utils::jump(0x0058e673, FEPause_HandleOptSel_Detour);
+					break;
+            }
+        }
+    }
+
+    //nothing left
     namespace imGuiStuff {
 
 
-        //static bool doDemoWindow = false;
-        //static bool doSunAndSkyWindow = false;
-        //static bool doAttribEditor = false;
 
-        //old inputs from previous zone_visual_style editor
-
-
-
-        char* debugCarName = NULL;
-        char* debugPresetName = NULL;
+        //char* debugCarName = NULL;
+        //char* debugPresetName = NULL;
 
         void ImGuiFrame()
         {
@@ -1184,102 +1426,59 @@ namespace ucetesting {
         //        ImGui::End();
         //    }
 
-            if (*FECarHeaven != NULL && CURRENT_GAME_VERSION == UC_1_21 && *DebugVehicleSelection != NULL) {
-
-                if (*(DWORD*)0x012ab164 == NULL) {
-                    *(DWORD*)0x012ab164 = MemoryAlloc(0x4000, "FEDebugCarTestStateManager", *MemBlock_Cars);
-                    memset(*(void**)0x012ab164, 0, 0x4000);
-
-                    auto RideInfo = (void(__fastcall*)(DWORD this_)) 0x00853cd0;
-                    auto RideInfo_ConstructorCopy = (void(__fastcall*)(DWORD this_, DWORD, DWORD copyFrom, bool)) 0x008515b0;
-
-                    //RideInfo((*(DWORD*)0x012ab164 + 0x80));
-                    //RideInfo((*(DWORD*)0x012ab164 + 0x1d20));
-
-                    RideInfo_ConstructorCopy((*(DWORD*)0x012ab164 + 0x80), 0, (*(DWORD*)(*(DWORD*)FECarHeaven + 0x8) + 0x10), true);
-                    RideInfo_ConstructorCopy((*(DWORD*)0x012ab164 + 0x1d20), 0, (*(DWORD*)(*(DWORD*)FECarHeaven + 0x8) + 0x10), true);
 
 
-                    //            *(DWORD*)(*(DWORD*)0x012ab164 + 0x39d0) = -1;
-                    *(DWORD*)(*(DWORD*)0x012ab164 + 0x39d8) = MemoryAlloc(0x30, "FEDebugCarTestStateManager stuff", *MemBlock_Cars); //0x18
-                    memset(*(void**)(*(DWORD*)0x012ab164 + 0x39d8), 0, 0x30);
+            //OLD HACKY DEBUG CAR TEST
+            //if (*FECarHeaven != NULL && CURRENT_GAME_VERSION == UC_1_21 && *DebugVehicleSelection != NULL) {
+            //    if (*(DWORD*)TheDebugCarTestStateManager == NULL) FEDebugCarTestStateManager::Init();
+            //}
 
-
-
-
-                    DWORD CarsCount = (UINT)(*(UINT*)(*DebugVehicleSelection + 0x20) - *(UINT*)(*(DWORD*)DebugVehicleSelection + 0x1c) >> 2);
-                    *(DWORD*)(*(DWORD*)0x012ab164 + 0x5c) = MemoryAlloc(CarsCount, "FEDebugCarTestStateManager cars list", *MemBlock_Cars);
-                    *(DWORD*)(*(DWORD*)0x012ab164 + 0x60) = *(DWORD*)(*(DWORD*)0x012ab164 + 0x5c) + CarsCount * 4;
-
-                    for (int i = 0; i < CarsCount; i++) {
-                        auto carname = (*(char***)(*DebugVehicleSelection + 0x1c))[i];
-                        std::cout << carname << endl;
-                        (*(DWORD**)(*(DWORD*)0x012ab164 + 0x5c))[i] = getVltHash(carname);
-                    }
-
-
-
-                    //DWORD CarsCount = 330;
-                    //*(DWORD*)(*(DWORD*)0x012ab164 + 0x5c) = MemoryAlloc(CarsCount, "FEDebugCarTestStateManager cars list", *MemBlock_Cars);
-                    //*(DWORD*)(*(DWORD*)0x012ab164 + 0x60) = *(DWORD*)(*(DWORD*)0x012ab164 + 0x5c) + CarsCount * 4 - 4;
-                    //
-                    //FECarRecord* userProfileCars = (FECarRecord*)(*(DWORD*)0x0129ea64 + 0x88);
-                    //
-                    //for (int i = 0; i < 330; i++) {
-                    //    DWORD carHash;
-                    //    if (userProfileCars[i].preset != NULL) carHash = userProfileCars[i].preset;
-                    //    else carHash = userProfileCars[i].pvehicle;
-                    //
-                    //    (*(DWORD**)(*(DWORD*)0x012ab164 + 0x5c))[i] = carHash;
-                    //}
-                    //seems all right but crasj
-
-
-
-                    //(FECarRecord*)(*(DWORD*)0x0129ea64 + 0x88); //userprofile cars, FECarRecord[330]
-                }
-
-                ImGui::Begin("FE Debug Car Test");
-                if (debugPresetName != NULL) {
-                    ImGui::Text("Preset Name:");
-                    ImGui::SameLine();
-                    ImGui::Text(debugPresetName);
-                }
-                if (debugCarName != NULL) {
-                    ImGui::Text("Car Name:");
-                    ImGui::SameLine();
-                    ImGui::Text(debugCarName);
-                }
-                if (0 <= *(DWORD*)(*(DWORD*)0x012ab164 + 0x74) && *(DWORD*)(*(DWORD*)0x012ab164 + 0x74) < 0x73) {
-                    ImGui::Text("Part ID:");
-                    ImGui::SameLine();
-                    ImGui::Text(((char**)0x0126f35c)[3 * *(DWORD*)(*(DWORD*)0x012ab164 + 0x74)]);
-                }
-                ImGui::InputInt("BodykitType", (int*)(*(DWORD*)0x012ab164 + 0x6c));
-                ImGui::InputInt("BodykitNumber", (int*)(*(DWORD*)0x012ab164 + 0x70));
-                ImGui::InputInt("CurrentCar", (int*)(*(DWORD*)0x012ab164 + 0x39e4));
+            //if (*(DWORD*)TheDebugCarTestStateManager) {
+            //    ImGui::Begin("FE Debug Car Test");
+            //    if (debugPresetName != NULL) {
+            //        ImGui::Text("Preset Name:");
+            //        ImGui::SameLine();
+            //        ImGui::Text(debugPresetName);
+            //    }
+            //    if (debugCarName != NULL) {
+            //        ImGui::Text("Car Name:");
+            //        ImGui::SameLine();
+            //        ImGui::Text(debugCarName);
+            //    }
+            //    //if (0 <= *(DWORD*)(*(DWORD*)0x012ab164 + 0x74) && *(DWORD*)(*(DWORD*)0x012ab164 + 0x74) < 0x73) {
+            //    if (0 <= (*TheDebugCarTestStateManager)->mCurSlot && (*TheDebugCarTestStateManager)->mCurSlot < 0x73) {
+            //        ImGui::Text("Part ID:");
+            //        ImGui::SameLine();
+            //        ImGui::Text(((char**)0x0126f35c)[3 * (*TheDebugCarTestStateManager)->mCurSlot]);
+            //    }
+            //    //ImGui::InputInt("BodykitType", (int*)(*(DWORD*)0x012ab164 + 0x6c));
+            //    //ImGui::InputInt("BodykitNumber", (int*)(*(DWORD*)0x012ab164 + 0x70));
+            //    //ImGui::InputInt("CurrentCar", (int*)(*(DWORD*)0x012ab164 + 0x39e4));
+            //    ImGui::InputInt("BodykitType", &(*TheDebugCarTestStateManager)->mCurBodyKitType);
+            //    ImGui::InputInt("BodykitNumber", &(*TheDebugCarTestStateManager)->mCurBodyKitNumber);
+            //    ImGui::InputInt("CurrentCar", &(*TheDebugCarTestStateManager)->mCurCarIndex);
 
 
 
 
-                //static bool b = true;
-                //if (ImGui::Checkbox("Hijack PhotoMode", &b)) {
-                //    *(DWORD*)(0x00cbb290) = -1; //PhotoMode menu, normally 0x52
-                //    *(DWORD*)(0x00cbb038) = 0x52; //DebugCarTest, normally 0x26
-                //}
-                //else {
-                //    *(DWORD*)(0x00cbb290) = 0x52; //PhotoMode menu, normally 0x52
-                //    *(DWORD*)(0x00cbb038) = 0x26; //DebugCarTest, normally 0x26
-                //}
-                //if (ImGui::Button("ScrollNextCar")) ((void(__cdecl*)()) 0x0058b4b0)();
-                //if (ImGui::Button("ScrollNextCarSlot")) ((void(__cdecl*)()) 0x0057f360)();
-                //if (ImGui::Button("ScrollNextPresetRide")) ((void(__cdecl*)()) 0x0059a150)();
-                //if (ImGui::Button("ScrollNextBodyKitType")) ((void(__cdecl*)()) 0x00569a10)();
-                //if (ImGui::Button("ScrollNextPart")) ((void(__cdecl*)()) 0x005723d0)();
-                //if (ImGui::Button("ScrollNextKit")) ((void(__cdecl*)()) 0x005723f0)();
-                //if (ImGui::Button("ScrollNextBodyKitNumber")) ((void(__cdecl*)()) 0x00569a50)();
-                ImGui::End();
-            } //FEDebugCarTest fuckeries
+            //    //static bool b = true;
+            //    //if (ImGui::Checkbox("Hijack PhotoMode", &b)) {
+            //    //    *(DWORD*)(0x00cbb290) = -1; //PhotoMode menu, normally 0x52
+            //    //    *(DWORD*)(0x00cbb038) = 0x52; //DebugCarTest, normally 0x26
+            //    //}
+            //    //else {
+            //    //    *(DWORD*)(0x00cbb290) = 0x52; //PhotoMode menu, normally 0x52
+            //    //    *(DWORD*)(0x00cbb038) = 0x26; //DebugCarTest, normally 0x26
+            //    //}
+            //    //if (ImGui::Button("ScrollNextCar")) ((void(__cdecl*)()) 0x0058b4b0)();
+            //    //if (ImGui::Button("ScrollNextCarSlot")) ((void(__cdecl*)()) 0x0057f360)();
+            //    //if (ImGui::Button("ScrollNextPresetRide")) ((void(__cdecl*)()) 0x0059a150)();
+            //    //if (ImGui::Button("ScrollNextBodyKitType")) ((void(__cdecl*)()) 0x00569a10)();
+            //    //if (ImGui::Button("ScrollNextPart")) ((void(__cdecl*)()) 0x005723d0)();
+            //    //if (ImGui::Button("ScrollNextKit")) ((void(__cdecl*)()) 0x005723f0)();
+            //    //if (ImGui::Button("ScrollNextBodyKitNumber")) ((void(__cdecl*)()) 0x00569a50)();
+            //    ImGui::End();
+            //} //FEDebugCarTest fuckeries
         }
 
 
@@ -1287,24 +1486,25 @@ namespace ucetesting {
 
 
 
-        //for debug car test
-        DWORD __fastcall FeScreenManagerGetScreen_spoof(DWORD this_, DWORD edx, DWORD menuID) {
-            return 0x012ab1c4;
-        }
-        void __stdcall SetDebugCarName2(char* p1, char* p2) {
-            debugCarName = p1;
-            debugPresetName = p2;
-        }
-        void __stdcall SetDebugCarName1(char* p1) {
-            debugCarName = p1;
-            debugPresetName = NULL;
-        }
+        ////for debug car test
+        //DWORD __fastcall FeScreenManagerGetScreen_spoof(DWORD this_, DWORD edx, DWORD menuID) {
+        //    return 0x012ab1c4;
+        //}
+        //void __stdcall SetDebugCarName2(char* p1, char* p2) {
+        //    debugCarName = p1;
+        //    debugPresetName = p2;
+        //}
+        //void __stdcall SetDebugCarName1(char* p1) {
+        //    debugCarName = p1;
+        //    debugPresetName = NULL;
+        //}
 
 
 
 
     }
 
+    //todo ?
     namespace brokenIdleCam {
 
 
@@ -1559,6 +1759,7 @@ namespace ucetesting {
 
 
 
+
     static bool initialized = false;
 
     void doTests() {
@@ -1566,16 +1767,16 @@ namespace ucetesting {
         using namespace prints;
         //using namespace quotes;
         using namespace regionCops;
-        //using namespace VinylsTransformMenu;
-        using namespace feCarsShopTroles;
-        using namespace raceMusic;
-        using namespace unrestrictedCarTextures;
-        using namespace experimentalCrashFixes;
         using namespace imGuiStuff;
         using namespace brokenIdleCam;
         using namespace misc;
+        using namespace DebugCarTestHelpers;
 
         AttribEditor::InitHashMaps();
+
+
+		DebugCarTestHelpers::Inject();
+
 
         //loading screen quotes randomizer (BROKEN)
         switch (CURRENT_GAME_VERSION) {
@@ -1636,50 +1837,6 @@ namespace ucetesting {
 
 
 
-
-            //breaks things further instead of fixing them
-            //APT_AQUARIUS_MEDIUM = 0x00bbac38;
-            //APT_AQUARIUS_MEDIUM_brk = 0x00bbac20;
-            //APT_AQUARIUS_MEDIUM48 = 0x00bbdc48;
-            //APT_AQUARIUS_EXTRABOLD = 0x00bbac04;
-            //HELV_NEUE_STD_CN = 0x00bbabe8;
-            //HELV_NEUE_STD_CN_BLD = 0x00bbabc8;
-            //APT_AQUARIUS_EXTRABOLD_NUM = 0x00bbaba8;
-
-            //vanilla
-            //utils::set<UINT>(0x01269fc8, APT_AQUARIUS_MEDIUM);
-            //utils::set<UINT>(0x01269fcc, APT_AQUARIUS_MEDIUM_brk);
-            //utils::set<UINT>(0x01269fd0, APT_AQUARIUS_EXTRABOLD);
-            //utils::set<UINT>(0x01269fd4, APT_AQUARIUS_MEDIUM_brk);
-            //utils::set<UINT>(0x01269fd8, APT_AQUARIUS_MEDIUM_brk);
-            //utils::set<UINT>(0x01269fdc, APT_AQUARIUS_MEDIUM_brk);
-            //utils::set<UINT>(0x01269fe0, HELV_NEUE_STD_CN);
-            //utils::set<UINT>(0x01269fe4, HELV_NEUE_STD_CN);
-            //utils::set<UINT>(0x01269fe8, HELV_NEUE_STD_CN_BLD);
-            //utils::set<UINT>(0x01269fec, HELV_NEUE_STD_CN);
-            //utils::set<UINT>(0x01269ff0, APT_AQUARIUS_EXTRABOLD_NUM);
-            //utils::set<UINT>(0x01269ff4, APT_AQUARIUS_MEDIUM_brk);
-
-
-            //utils::set<UINT>(0x01269fc8, APT_AQUARIUS_MEDIUM);
-            //utils::set<UINT>(0x01269fcc, APT_AQUARIUS_MEDIUM48);
-            //utils::set<UINT>(0x01269fd0, APT_AQUARIUS_EXTRABOLD);
-            //utils::set<UINT>(0x01269fd4, APT_AQUARIUS_MEDIUM48);
-            //utils::set<UINT>(0x01269fd8, APT_AQUARIUS_MEDIUM48);
-            //utils::set<UINT>(0x01269fdc, APT_AQUARIUS_MEDIUM48);
-            //utils::set<UINT>(0x01269fe0, HELV_NEUE_STD_CN);
-            //utils::set<UINT>(0x01269fe4, HELV_NEUE_STD_CN);
-            //utils::set<UINT>(0x01269fe8, HELV_NEUE_STD_CN_BLD);
-            //utils::set<UINT>(0x01269fec, HELV_NEUE_STD_CN);
-            //utils::set<UINT>(0x01269ff0, APT_AQUARIUS_EXTRABOLD_NUM);
-            //utils::set<UINT>(0x01269ff4, APT_AQUARIUS_MEDIUM48);
-
-
-
-            //utils::set<int>(0x01305338, 1); // enable -safemode
-
-
-
                 //if (utils::get<char>(0x006b6a44) != 0xc7) cout << "ExOpts detected\n";
 
 
@@ -1722,7 +1879,7 @@ namespace ucetesting {
                 //lua ?
                 utils::jump(0x00490591, somethingPrintName);
 
-                utils::set(0x00bc3338, Fesl_Debug_replacement);
+//                utils::set(0x00bc3338, Fesl_Debug_replacement);
 
                 CarSkinManager__NextTask = utils::call(0x008504b9, CarSkinManager__NextTask_wrapper);
             }
@@ -1957,6 +2114,8 @@ namespace ucetesting {
                         //utils::jump(0x0083d3d9, enableTexListingDetour);
 
 
+
+
                         //force per-part rendering in game world
             //            utils::nop(0x0084b2b2, 2); //maybe not needed
 
@@ -2071,3 +2230,4 @@ namespace ucetesting {
     }
 
 }
+#endif

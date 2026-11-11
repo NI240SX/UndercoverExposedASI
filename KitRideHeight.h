@@ -1,5 +1,6 @@
 #pragma once
 
+#if !LITEVERSION
 namespace KitRideHeight {
     void* RideHeightDetourReturn;
     __declspec(naked) void RideHeightDetour() {
@@ -265,3 +266,4 @@ namespace KitRideHeight {
         }
     }
 }
+#endif

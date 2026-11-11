@@ -181,7 +181,7 @@ constexpr auto CarRenderConnNewLength = 0x2b0;
         DWORD _MissShiftEffect, _NOSEffect, _ExhaustSmokeEffect, _NOSTrailEffect, _BackfireEffect;
 
 
-        fVar7 = *DistanceFactor * 80.0;
+        fVar7 = *DistanceFactor * 80.0f;
         if (((*DAT_0178c9f4 != 0) || (TestVisibility(CarRenderConn) != 0)) ||
             ((*(DWORD*)(CarRenderConn + 0x230) <= *(int*)(CarRenderConn + 0x234) + 2U  //LastRenderFrame    LastVisibleFrame
                 && ((*(int*)(CarRenderConn + 0x234) != 0 && (*(float*)(CarRenderConn + 0x238) <= fVar7)))))) { //DistanceToView

@@ -3,6 +3,7 @@
 #include "MiscGameFuncs.h"
 #include "Settings.h"
 
+#if !LITEVERSION
 namespace DayNight {
 
     constexpr double TIME_OF_DAY_LENGTH = 24.0; //let's use hours to be able to set it up somewhat easily
@@ -26,7 +27,7 @@ namespace DayNight {
             std::uniform_int_distribution<> distribWeatherSet(0, VisualStyleCycles.size() - 1);
             currentWeatherSet = distribWeatherSet(gen);
             //            std::cout << "New weather set : " << currentWeatherSet << "\n";
-            timePerZone = Settings::DayNightCycleDuration * 1.0 / VisualStyleCycles[currentWeatherSet].size();
+            timePerZone = Settings::DayNightCycleDuration * 1.0f / VisualStyleCycles[currentWeatherSet].size();
 		}
 		SunAndSky_Update(thisptr, edx, param);
 	}
@@ -170,13 +171,13 @@ namespace DayNight {
         //else {
         //    fVar16 += 360.0;
         //}
-        if (0.0 <= fVar16) {
-            if (360.0 <= fVar16) {
-                fVar16 = fVar16 - 360.0;
+        if (0.0f <= fVar16) {
+            if (360.0f <= fVar16) {
+                fVar16 = fVar16 - 360.0f;
             }
         }
         else {
-            fVar16 = fVar16 + 360.0;
+            fVar16 = fVar16 + 360.0f;
         }
 		sunAndSky->mSkyDomeRotation = fVar16;
         //*(float*)(sunAndSky + 0x130) = fVar16; //current
@@ -191,13 +192,13 @@ namespace DayNight {
         //else {
         //    fVar16 += 360.0;
         //}
-        if (0.0 <= fVar16) {
-            if (360.0 <= fVar16) {
-                fVar16 = fVar16 - 360.0;
+        if (0.0f <= fVar16) {
+            if (360.0f <= fVar16) {
+                fVar16 = fVar16 - 360.0f;
             }
         }
         else {
-            fVar16 = fVar16 + 360.0;
+            fVar16 = fVar16 + 360.0f;
         }
         sunAndSky->nextSkyDomeRotation = fVar16;
         //*(float*)(sunAndSky + 0x134) = fVar16; //next
@@ -314,3 +315,4 @@ namespace DayNight {
         }
     }
 }
+#endif

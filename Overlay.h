@@ -88,6 +88,7 @@ namespace Overlay {
                 if (Settings::tests) ImGui::Checkbox("Show ImGui Demo", &doDemoWindow);
                 if (Settings::tests) ImGui::Checkbox("Show SunAndSky editor", &doSunAndSkyWindow);
                 if (Settings::tests) ImGui::Checkbox("Show Attrib editor", &doAttribEditor);
+#if !LITEVERSION
 
                 if (*(DWORD*)DebugVehicleSelection != NULL) {
                     int count = (UINT)(*(UINT*)(*(DWORD*)DebugVehicleSelection + 0x20) - *(UINT*)(*(DWORD*)DebugVehicleSelection + 0x1c) >> 2);
@@ -138,7 +139,7 @@ namespace Overlay {
 
                 ImGuiIO& io = ImGui::GetIO(); (void)io;
                 if (Settings::tests) ImGui::Text("%.1f FPS/%.3f ms", io.Framerate, 1000.0f / io.Framerate);
-
+#endif
                 //ImGui::Text("mMainViewNumSubmissions = %d",         **((DWORD**)(*Renderer + 0x24))); //not right and doesnt do shit anyways
                 //ImGui::Text("mMainViewNumPolys = %d",               (*(DWORD**)(*Renderer + 0x24))[1]);
                 //ImGui::Text("mMainViewWorldNumSubmissions = %d",    (*(DWORD**)(*Renderer + 0x24))[2]);
@@ -149,7 +150,7 @@ namespace Overlay {
                 //ImGui::Text("mEnvMapViewNumSubmissions = %d",       (*(DWORD**)(*Renderer + 0x24))[7]);
                 //ImGui::Text("mEnvMapViewNumPolys = %d",             (*(DWORD**)(*Renderer + 0x24))[8]);
 
-                if (ImGui::TreeNode("Freeroam music controls")) {
+                if (Settings::AddFreeroamMusic && ImGui::TreeNode("Freeroam music controls")) {
 
                     using namespace FreeroamMusic;
                     if (Settings::tests && SFXCTL_MusicPlayback_addr != NULL) {
@@ -328,6 +329,7 @@ namespace Overlay {
                     ImGui::TreePop();
                 }
 
+#if !LITEVERSION
                 if (Settings::useDayNightCycle && ImGui::TreeNode("UCE day/night cycle")) {
                     //if (ImGui::InputDouble("Time of day (sec)", &Settings::TimeOfDay, 1000.0, 10000.0, "%.0f", ImGuiInputTextFlags_AutoSelectAll)) ((bVector4*)theSunAndSky->mZoneBlender)->y = 0.0f;
                     static double zero_d = 0.0;
@@ -339,19 +341,20 @@ namespace Overlay {
                     if (ImGui::InputInt("Current weather set", &DayNight::currentWeatherSet, 1, 1, ImGuiInputTextFlags_AutoSelectAll)) DayNight::currentWeatherSet %= Settings::VisualStyleCycles.size();
                     ImGui::TreePop();
                 }
+#endif
 
 
             }
             ImGui::End();
         }
-
+#if !LITEVERSION
         if (doAttribEditor) {
             AttribEditor::ShowAttribEditor(&doAttribEditor);
         }
 
 
-
         if (Settings::tests) ucetesting::imGuiStuff::ImGuiFrame();
+#endif
     }
 
 

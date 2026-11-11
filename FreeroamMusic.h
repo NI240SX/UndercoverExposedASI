@@ -35,7 +35,7 @@ namespace FreeroamMusic {
     static int forceNextSongIndex = -1;
     //static int forceNextSongID = -1;
 
-    bool* SkipChyron;
+    bool* ChyronInProgress;
 
     DWORD __fastcall CSTATEMGR_Base__CreateSFXCTL_wrapper(DWORD _this, DWORD, DWORD p1, DWORD p2) {
         auto ret = CSTATEMGR_Base__CreateSFXCTL(_this, 0, p1, p2);
@@ -47,9 +47,8 @@ namespace FreeroamMusic {
 
 
     void __fastcall Sound__MusicLogic__Ready(Sound::MusicLogic* _this, DWORD edx, Sound::MusicSignal param_1) {
-        int iVar2;
-        UINT uVar3;
         using namespace Sound;
+        using namespace Music;
 
         //printf("troles MusicLogic Ready: entering function\nMusicLogic at %08X, MusicSignal %d\n", _this, param_1);
 
@@ -94,7 +93,7 @@ namespace FreeroamMusic {
             //    *Music_PathfinderControl = *Music_PathfinderControl | 0x1000;
             //    return;
             //}
-            *SkipChyron = false; //force hide any chyron message (eg fe music)
+            *ChyronInProgress = false; //force hide any chyron message (eg fe music)
             NeedsInit = true;
             break;
         case EndState:
@@ -114,56 +113,62 @@ namespace FreeroamMusic {
             return;
         case normal:
             //printf("troles MusicLogic Ready: Normal\n");
-            if ((*Music_PathfinderControl >> 0xe & 1) == 0) {
+            //if ((*Music_PathfinderControl >> 0xe & 1) == 0) { //ZERO_VOL
+            if (!(*Music_PathfinderControl & ZERO_VOL)) { //ZERO_VOL
                 auto pSVar1 = _this->mSFXCTL;
-                iVar2 = (pSVar1->mGameData).FEScreenID;
-                switch (iVar2) {
-                case 9:
+                DWORD eVar2 = (pSVar1->mGameData).FEMode;
+                switch (eVar2) {
+                case eFE_GAME_MODE_PRESS_START:
                     (*_this->__vt->Dispatch)(_this, 0, FE_START);
                     return;
-                case 10:
+                case eFE_GAME_MODE_PAUSE:
                     (*_this->__vt->Dispatch)(_this, 0, FE_PAUSE);
                     return;
-                case 0xb:
+                case eFE_GAME_MODE_CAR_HEAVEN:
                     (*_this->__vt->Dispatch)(_this, 0, FE_CARSELECT);
                     return;
-                case 0xc:
+                case eFE_GAME_MODE_MAP:
                     (*_this->__vt->Dispatch)(_this, 0, FE_MAPSCREEN);
                     return;
                 }
-                if ((*Music_PathfinderControl & 0x438380) == 0) {
-                    if ((*Music_PathfinderControl >> 0xd & 1) != 0) {
-                        (*_this->__vt->Dispatch)(_this, 0, FE_CREDITS);
+                if (!(*Music_PathfinderControl & 
+                    (GAME_EVENT_WIN | GAME_EVENT_LOSE | GAME_TERMINATE | END_MISSION | RESTART_RACE | BUSTED | LOADING_MUSIC))) { //0x438380
+                    //if ((*Music_PathfinderControl >> 0xd & 1) != 0) {
+                    if ((*Music_PathfinderControl & CREDITS)) {
+                            (*_this->__vt->Dispatch)(_this, 0, FE_CREDITS);
                         return;
                     }
-                    if (iVar2 != 6) {
-                        if (((*Music_PathfinderControl >> 0x12 & 1) != 0) ||
-                            ((*Music_PathfinderControl >> 0x13 & 1) != 0)) {
+                    if (eVar2 != eFE_GAME_MODE_POST_RACE) {
+                        //if (((*Music_PathfinderControl >> 0x12 & 1) != 0) || ((*Music_PathfinderControl >> 0x13 & 1) != 0)) {
+                        if (((*Music_PathfinderControl & CUSTOM)) || ((*Music_PathfinderControl & SUSPEND_CUSTOM))) {
                             (*_this->__vt->Dispatch)(_this, 0, RC_CUSTOM);
                             return;
                         }
-                        uVar3 = (pSVar1->mGameData).EventType;
-                        if (((uVar3 & 1) != 0) && ((pSVar1->mGameData).FEMode == 2)) {
+                        DWORD MVar3 = (pSVar1->mGameData).GameModeFlag; //EventType ?
+                        if (((MVar3 & MISSION)) && ((pSVar1->mGameData).EventType == 2)) { //GameModeFlags ?
                             (*_this->__vt->Dispatch)(_this, 0, CD_INIT);
                             return;
                         }
-                        uVar3 = uVar3 & 2;
-                        if ((uVar3 != 0) && ((pSVar1->mGameData).FEMode == 5)) {
+                        MVar3 = MVar3 & GameModeFlags::RACE;
+                        if ((MVar3) && ((pSVar1->mGameData).EventType == 5)) {
                             (*_this->__vt->Dispatch)(_this, 0, HB_INIT);
                             return;
                         }
-                        if (uVar3 != 0) {
+                        if (MVar3) {
                             (*_this->__vt->Dispatch)(_this, 0, RC_INIT);
                             return;
                         }
-                        if ((pSVar1->mPursuitData).AvgNumCopsInFormation != 2) { //it's wrong but surely this cannot go wrong....... it fucking did (was a float)
+                        if ((pSVar1->mPursuitData).SoundAIState != SoundAI::PursuitState::kInactive) { //Flags ? SoundAIState (other than kInactive) ?
                             (*_this->__vt->Dispatch)(_this, 0, PS_INIT);
                             return;
                         }
                     }
                 }
                 else {
-                    *Music_PathfinderControl = *Music_PathfinderControl & 0xffbc7c7f | 32; //STOP
+                    //*Music_PathfinderControl = *Music_PathfinderControl & 0xffbc7c7f | 32; //STOP
+                    *Music_PathfinderControl = *Music_PathfinderControl & 
+                        ~(GAME_EVENT_WIN | GAME_EVENT_LOSE | GAME_TERMINATE | END_MISSION | RESTART_RACE | BUSTED | LOADING_MUSIC) 
+                        | STOP;
                 }
             }
         }
@@ -184,6 +189,14 @@ namespace FreeroamMusic {
         //    return;
         //}
 
+        if (_this->mSFXCTL->mGameData.EventType != -1) {
+            *Music_PathfinderControl = *Music_PathfinderControl | SWAP_PENDING | EVENT_PENDING;
+            _this->mSFXCTL->mSwapProjectID = Music::MUSICPROJ_FE_MISC;
+            _this->mSFXCTL->mEventID = 0;
+            if (*ChyronInProgress) *ChyronInProgress = 0;
+            return;
+        }
+
 
 
         //if ((*Music_PathfinderControl >> 0xc & 1) != 0) { //RaceMusic standard
@@ -191,43 +204,14 @@ namespace FreeroamMusic {
 
         if (*GameFlow == 6 &&
             //!Sound__MusicLogic__CheckInteractiveToFEStateTrans_004a3750(_this, 0, 10) && 
+            
             NeedsInit
             ) {
-            /*
-            PAUSE	1	
-            ATTACHED	2	
-            EVENT_PENDING	4	
-            SWAP_PENDING	8	
-            INTERRUPT	16	
-            STOP	32	
-            JUMP	64	
-            GAME_EVENT_WIN	128	
-            GAME_EVENT_LOSE	256	
-            GAME_TERMINATE	512	
-            WAIT	1024	
-            WAIT_SONG_CB	2048	
-            RESTART	4096	
-            CREDITS	8192	
-            ZERO_VOL	16384	
-            END_MISSION	32768	
-            RESTART_RACE	65536	
-            BUSTED	131072	
-            CUSTOM	262144	
-            SUSPEND_CUSTOM	524288	
-            AUDITION	1048576	
-            CHYRON_PENDING	2097152	
-            LOADING_MUSIC	4194304	
-            HALT	8388608	
-            */
 
 
 
 
-
-
-
-
-            *Music_PathfinderControl = *Music_PathfinderControl & 0xffffefff;
+            *Music_PathfinderControl = *Music_PathfinderControl & ~RESTART; // &0xffffefff;
             //printf("trying to do the troll\n");
 
             DWORD index;
@@ -236,9 +220,9 @@ namespace FreeroamMusic {
                 index = forceNextSongIndex;
             }
 
-            if (*SkipChyron) *SkipChyron = !!0; //skip chyron, not really meant for that but it works good enough without other chyron messages
+            if (*ChyronInProgress) *ChyronInProgress = !!0; //skip chyron, not really meant for that but it works good enough without other chyron messages
 
-            *Music_PathfinderControl = *Music_PathfinderControl | 8; //SWAP_PENDING
+            *Music_PathfinderControl = *Music_PathfinderControl | SWAP_PENDING; // | 8; //SWAP_PENDING
 
             char buf[300];
 
@@ -281,7 +265,7 @@ namespace FreeroamMusic {
                 snprintf(buf, sizeof(buf), "NOW PLAYING: %s", getLocalizedString(getBinHash(buf)));
 
                 break;
-            case RACE:
+            case eMusicBitfields::RACE:
                 auto puVar3 = Attrib::Instance::GetRaceTracks(*(Attrib::Instance**)(*EAXSound + 0x9c), 0, index);
                 _this->mSFXCTL->mEventID = *puVar3;
                 _this->mSFXCTL->mSwapProjectID = Music::MUSICPROJ_RACE;
@@ -293,7 +277,7 @@ namespace FreeroamMusic {
                 break;
             }
 
-            *Music_PathfinderControl |= 4; //EVENT_PENDING
+            *Music_PathfinderControl |= EVENT_PENDING; // |= 4; //EVENT_PENDING
 
             FE__FeChyron__Summon(buf, eChyronType::CHYRON_MUSIC, 0, 0, 0);
 
@@ -324,8 +308,23 @@ namespace FreeroamMusic {
 		return Attrib::Instance::GetRaceTracks(_this, edx, index);
 	}
 
+    DWORD __fastcall SFXCTL_MusicPlayback__QueueValue_wrapper_mapscreen_chyron(SFXCTL_MusicPlayback* _this, DWORD edx, const char* id, DWORD idx) {
+        char buf[300];
+        snprintf(buf, sizeof(buf), "MUSIC_MAP_%d", idx);
+        snprintf(buf, sizeof(buf), "NOW PLAYING: %s", getLocalizedString(getBinHash(buf)));
+        FE__FeChyron__Summon(buf, eChyronType::CHYRON_MUSIC, 0, 0, 0);
+        return SFXCTL_MusicPlayback__QueueValue(_this, edx, id, idx);
+    }
+
+    DWORD __fastcall SFXCTL_MusicPlayback__QueueValue_wrapper_carheaven_chyron(SFXCTL_MusicPlayback* _this, DWORD edx, const char* id, DWORD idx) {
+        char buf[300];
+        snprintf(buf, sizeof(buf), "MUSIC_CARHEAVEN_%d", idx);
+        snprintf(buf, sizeof(buf), "NOW PLAYING: %s", getLocalizedString(getBinHash(buf)));
+        FE__FeChyron__Summon(buf, eChyronType::CHYRON_MUSIC, 0, 0, 0);
+        return SFXCTL_MusicPlayback__QueueValue(_this, edx, id, idx);
+    }
 
     void __stdcall TransitionStopChyron(DWORD) {
-		*SkipChyron = false;
+		*ChyronInProgress = false;
     }
 }

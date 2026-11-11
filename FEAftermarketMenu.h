@@ -3,6 +3,7 @@
 #include "MiscGameFuncs.h"
 #include "Settings.h"
 
+#if !LITEVERSION
 namespace FEAftermarketMenu {
 
     //auto FETreeDataNode_constructor = (FETreeDataNode * (__fastcall*)(FETreeDataNode * this_, DWORD unaff, DWORD, char*, DWORD, DWORD)) 0x00548210;
@@ -52,7 +53,7 @@ namespace FEAftermarketMenu {
         local_14.next = &local_14;
         local_14.prev = &local_14;
 
-        for (int i = 0; i < Settings::AftermarketMenu.size(); i++) {
+        for (uint32_t i = 0; i < Settings::AftermarketMenu.size(); i++) {
             curTreeNode = (FETreeDataNode*)MemoryAlloc(0x2c, "FETreeDataNode", *MemBlock_FE);
             if (curTreeNode != NULL) {
                 curTreeNode = FETreeDataNode_constructor(curTreeNode, 0, Settings::AftermarketMenu.at(i).first, Settings::AftermarketMenu.at(i).second, 0xffffffff, 0xffffffff);
@@ -243,3 +244,4 @@ namespace FEAftermarketMenu {
         //imGuiStuff::FECarHeaven__SetRideInfo(*FECarHeaven, 0, (void*)RideInfo);
     }
 }
+#endif

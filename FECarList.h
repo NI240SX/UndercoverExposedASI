@@ -4,6 +4,8 @@
 #include "MiscGameFuncs.h"
 #include "Settings.h"
 
+typedef unsigned char byte;
+
 //Dynamic load of available cars from vlted, regardless of the save game //TODO
 namespace FECarList {
     //auto Attrib::Instance::Get = (void(__fastcall*)(DWORD * this_, DWORD unaff, DWORD*, DWORD)) 0x004609a0;
@@ -430,6 +432,7 @@ constexpr auto PlayerUsable = 0xF099B6AC;
     FECarRecord* __fastcall GetCarRecordByHandle(FECarRecord* FEPlayerCarDB, DWORD, int handle) {
         if (FECarRecordArray == NULL) fillInFECarRecords();
         for (int i = 0; i < FECarRecordArraySize; i++) {
+#pragma warning (suppress: 6011)
             if (FECarRecordArray[i].handle == handle) return &FECarRecordArray[i];
         }
         //printf("existing car record\n");
@@ -543,7 +546,7 @@ constexpr auto PlayerUsable = 0xF099B6AC;
     bool __fastcall DALFeVehicle__GetCarKeyByHandle(DWORD, DWORD, int* ret, int handle) {
         auto record = GetCarRecordByHandleStatic(handle);
         if (record != NULL) {
-            if (record->preset != 0 || record->preset != -1) {
+            if (record->preset != 0 && record->preset != -1) {
                 *ret = record->preset;
             }
             else *ret = record->pvehicle;

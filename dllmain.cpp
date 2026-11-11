@@ -41,6 +41,33 @@ C:\Program Files (x86)\EA Games\Need for Speed Undercover\scripts\UndercoverExpo
 #include "FECarList.h"
 #include "FreeroamMusic.h"
 #include "VinylsSelectMenu.h"
+#include "UnrestrictedCarTextures.h"
+
+#if !LITEVERSION
+void(__fastcall* FEDebugCarTestStateManager::BackupRideInfo)(FEDebugCarTestStateManager*);
+void(__fastcall* FEDebugCarTestStateManager::RefreshPartData)(FEDebugCarTestStateManager*);
+void(__fastcall* FEDebugCarTestStateManager::JumpToKit)(FEDebugCarTestStateManager*, DWORD, DBCarPart*);
+void(__fastcall* FEDebugCarTestStateManager::JumpToFirstKit)(FEDebugCarTestStateManager*);
+void(__fastcall* FEDebugCarTestStateManager::JumpToCarSlot)(FEDebugCarTestStateManager*, DWORD, int);
+void(__fastcall* FEDebugCarTestStateManager::SetCurrentCar)(FEDebugCarTestStateManager*, DWORD, UINT);
+void(__fastcall* FEDebugCarTestStateManager::JumpToPresetRide)(FEDebugCarTestStateManager*, DWORD, UINT);
+void(__fastcall* FEDebugCarTestStateManager::RefreshBodyKitName)(FEDebugCarTestStateManager*);
+void(__fastcall* FEDebugCarTestStateManager::JumpToLastKit)(FEDebugCarTestStateManager*);
+void(__fastcall* FEDebugCarTestStateManager::ScrollPrevBodyKitNumber)(FEDebugCarTestStateManager*);
+void(__fastcall* FEDebugCarTestStateManager::ScrollNextBodyKitNumber)(FEDebugCarTestStateManager*);
+void(__fastcall* FEDebugCarTestStateManager::ScrollPrevPart)(FEDebugCarTestStateManager*);
+void(__fastcall* FEDebugCarTestStateManager::ScrollNextPart)(FEDebugCarTestStateManager*);
+void(__fastcall* FEDebugCarTestStateManager::ScrollNextKit)(FEDebugCarTestStateManager*);
+void(__fastcall* FEDebugCarTestStateManager::ScrollPrevKit)(FEDebugCarTestStateManager*);
+void(__fastcall* FEDebugCarTestStateManager::ScrollNextPresetRide)(FEDebugCarTestStateManager*);
+void(__fastcall* FEDebugCarTestStateManager::ScrollPrevPresetRide)(FEDebugCarTestStateManager*);
+#endif
+
+
+
+
+
+
 
 using namespace std;
 
@@ -55,7 +82,6 @@ constexpr auto DEFAULT = 0xeec2271a;
 
 
 
-
 void* Attrib::Instance::GetAttributePointerFromString(InstanceBase* this_, const char* key, DWORD stuff) {
     return Attrib::Instance::GetAttributePointer(this_, 0, getVltHash( key), stuff);
 }
@@ -63,6 +89,94 @@ void* Attrib::Instance::GetAttributePointerFromString(InstanceBase* this_, const
 int __cdecl return_zero() {
     return 0;
 }
+
+
+auto FETreeData__GetChildren = (void(__cdecl*)(DWORD, bNode*)) 0x0;
+bool isOnlinePauseAIControl = false;
+void __cdecl FETreeData__GetChildren_wrapper_onlinepause(DWORD menuid, bNode* children) {
+    switch (CURRENT_GAME_VERSION) {
+    case UC_1_21:
+        if (menuid == 0x1a) { //online event pause menu
+			AddFETreeDataNode(0x24, getLocalizedString(getBinHash((char*)"WM_MAP")), *children);
+			AddFETreeDataNode(0x2B, getLocalizedString(getBinHash((char*)"PAUSE_PHOTOMODE")), *children);
+			AddFETreeDataNode(0x2D, getLocalizedString(getBinHash((char*)"PAUSE_OPTIONS")), *children);
+            AddFETreeDataNode(0x2C, getLocalizedString(getBinHash((char*)"PAUSE_RETURN_TO_CAREER")), *children);
+            AddFETreeDataNode(0x36, getLocalizedString(getBinHash((char*)"COMMON_EXIT")), *children);
+            //Game_ForceAIControl(1);
+            //isOnlinePauseAIControl = true;
+            return;
+		}
+        break;
+    case UC_1_0:
+        if (menuid == 0x1a) { //online event pause menu
+            AddFETreeDataNode(0x24, getLocalizedString(getBinHash((char*)"WM_MAP")), *children);
+            AddFETreeDataNode(0x2b, getLocalizedString(getBinHash((char*)"PAUSE_PHOTOMODE")), *children);
+            AddFETreeDataNode(0x2d, getLocalizedString(getBinHash((char*)"PAUSE_OPTIONS")), *children);
+            AddFETreeDataNode(0x2c, getLocalizedString(getBinHash((char*)"PAUSE_RETURN_TO_CAREER")), *children);
+            AddFETreeDataNode(0x35, getLocalizedString(getBinHash((char*)"COMMON_EXIT")), *children);
+            //Game_ForceAIControl(1);
+            //isOnlinePauseAIControl = true;
+            return;
+        }
+        break;
+    }
+    FETreeData__GetChildren(menuid, children);
+}
+
+auto FEPauseStateManager__HandleExitComplete = (void(__fastcall*)(FEStateManager*)) 0x0;
+void __fastcall FEPauseStateManager__HandleExitComplete_wrapper(FEStateManager* this_) {
+    if (isOnlinePauseAIControl) {
+        isOnlinePauseAIControl = false;
+        Game_ClearAIControl(1);
+    }
+    FEPauseStateManager__HandleExitComplete(this_);
+}
+
+auto onlineCheck = (UINT(__cdecl*)()) 0x0;
+UINT __cdecl onlineCheck_wrapper() {
+    if (isOnlinePauseAIControl) {
+        isOnlinePauseAIControl = false;
+        Game_ClearAIControl(1);
+    }
+	return onlineCheck();
+}
+
+AptAuxFont* __fastcall AptAuxFontFactory__GetFont(AptAuxFontFactory* this_, void* ecx, AptAllocateStringParameters* param_2) {
+    static auto bStrICmp = (int(__cdecl*)(char* param_1, char* param_2))0x004aa270;
+
+    int iVar1;
+    AptAuxFont** ppAVar2;
+    int iVar3;
+    float fVar4;
+    float local_8;
+    int local_4;
+
+    iVar3 = 0;
+    local_4 = 0;
+    local_8 = -1.0;
+    iVar1 = 0;
+    if (0 < this_->mNumFonts) {
+        ppAVar2 = this_->mAptAuxFonts;
+        do {
+            iVar1 = bStrICmp((*ppAVar2)->mpFont->mFontHeader->mName, param_2->szFontName);
+            if (iVar1 == 0) {
+                fVar4 = (*ppAVar2)->mpFont->mFontHeader->mSize - param_2->fFontHeight;
+                if (fVar4 < 0.0) {
+                    fVar4 = -fVar4;
+                }
+                if ((std::isnan(local_8) != (local_8 == -1.0)) || (fVar4 < local_8)) {
+                    local_8 = fVar4;
+                    local_4 = iVar3;
+                }
+            }
+            iVar3 = iVar3 + 1;
+            ppAVar2 = ppAVar2 + 1;
+            iVar1 = local_4;
+        } while (iVar3 < this_->mNumFonts);
+    }
+    return this_->mAptAuxFonts[iVar1];
+}
+
 
 
 BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserved) {
@@ -76,19 +190,21 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
         CURRENT_GAME_VERSION = entry;
 
         bool carsModuleInstalled = true; //really keep this?
-        {
-            struct stat carEx;
-            if (stat("../CARS/LAM_DIA_SV_95/GEOMETRY.BIN", &carEx) == -1) carsModuleInstalled = false;
-            if (stat("../CARS/DAMAGE/LAM_DIA_SV_95.damage", &carEx) == -1) carsModuleInstalled = false;
-            if (stat("../CARS/HEN_VEN_GT/GEOMETRY.BIN", &carEx) == -1) carsModuleInstalled = false;
-            if (stat("../CARS/DAMAGE/HEN_VEN_GT.damage", &carEx) == -1) carsModuleInstalled = false;
-            if (stat("../CARS/LAN_DEL_INT/GEOMETRY.BIN", &carEx) == -1) carsModuleInstalled = false;
-            if (stat("../CARS/DAMAGE/LAN_DEL_INT.damage", &carEx) == -1) carsModuleInstalled = false;
-            if (stat("../CARS/MIT_ECL_GT_06/GEOMETRY.BIN", &carEx) == -1) carsModuleInstalled = false;
-            if (stat("../CARS/DAMAGE/MIT_ECL_GT_06.damage", &carEx) == -1) carsModuleInstalled = false;
-            if (stat("../CARS/SUB_BRZ/GEOMETRY.BIN", &carEx) == -1) carsModuleInstalled = false;
-            if (stat("../CARS/DAMAGE/SUB_BRZ.damage", &carEx) == -1) carsModuleInstalled = false;
-        }
+//#if !LITEVERSION
+        //{
+        //    struct stat carEx;
+        //    if (stat("../CARS/LAM_DIA_SV_95/GEOMETRY.BIN", &carEx) == -1) carsModuleInstalled = false;
+        //    if (stat("../CARS/DAMAGE/LAM_DIA_SV_95.damage", &carEx) == -1) carsModuleInstalled = false;
+        //    if (stat("../CARS/HEN_VEN_GT/GEOMETRY.BIN", &carEx) == -1) carsModuleInstalled = false;
+        //    if (stat("../CARS/DAMAGE/HEN_VEN_GT.damage", &carEx) == -1) carsModuleInstalled = false;
+        //    if (stat("../CARS/LAN_DEL_INT/GEOMETRY.BIN", &carEx) == -1) carsModuleInstalled = false;
+        //    if (stat("../CARS/DAMAGE/LAN_DEL_INT.damage", &carEx) == -1) carsModuleInstalled = false;
+        //    if (stat("../CARS/MIT_ECL_GT_06/GEOMETRY.BIN", &carEx) == -1) carsModuleInstalled = false;
+        //    if (stat("../CARS/DAMAGE/MIT_ECL_GT_06.damage", &carEx) == -1) carsModuleInstalled = false;
+        //    if (stat("../CARS/SUB_BRZ/GEOMETRY.BIN", &carEx) == -1) carsModuleInstalled = false;
+        //    if (stat("../CARS/DAMAGE/SUB_BRZ.damage", &carEx) == -1) carsModuleInstalled = false;
+        //}
+//#endif
 
         // user information about the vinyls mess
         struct stat vinFileMeta;
@@ -118,55 +234,9 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
         MiscGameFuncs::Register();
         nfs_structs::Register(CURRENT_GAME_VERSION);
         //functions from Headlights
-        {
-            using namespace Headlights;
-            switch (entry) {
-            case UC_1_0:
-                //makeHeadlights
-                tMatrix__TransformPosition = reinterpret_cast<decltype(tMatrix__TransformPosition)>(0x007436f0); //__cdecl indeed
-                SDR__StartBatch = reinterpret_cast<decltype(SDR__StartBatch)>(0x0076d8f0);
-                SDR__SetTexture = reinterpret_cast<decltype(SDR__SetTexture)>(0x0076d870);
-                SDR__AddPoly = (void* (__fastcall*)(DWORD this_, DWORD unaff_edx, float* meshBuffer, float* matrix))0x007816d0;
-                SDR__EndBatch = (void* (__fastcall*)(DWORD this_))0x007a4970;
-                WWorldPos__FindClosestFace = reinterpret_cast<decltype(WWorldPos__FindClosestFace)>(0x008963c0);
-                normalizeVector_005d9950 = reinterpret_cast<decltype(normalizeVector_005d9950)>(0x005f3560);
-                WWorldPos__HeightAtPoint = reinterpret_cast<decltype(WWorldPos__HeightAtPoint)>(0x0088eb40);
-
-                //lightsUpdateReplacement
-                eReplacementTextures__constructor = (void* (__fastcall*)(void* this_, DWORD unaff, int*, DWORD))0x00a1f0d0;
-                eReplacementTextures__EntryHandle__SetNewNameHash = (void* (__fastcall*)(void* this_, DWORD unaff, DWORD))0x00539170;
-                GetCarTypeInfoFromHash = (char* (__cdecl*)(DWORD param))0x00843630;
-
-                //asm injector
-                //DAT_00b647ec = (float*)0x;
-                DrawAmbientShadow = (void*)0x00851d50;
-                FUN_00520d70 = (void*)0x00538e10;
-                FUN_00538df0 = (void*)0x00538df0;
-                break;
-            case UC_1_21:
-                //makeHeadlights
-                tMatrix__TransformPosition = reinterpret_cast<decltype(tMatrix__TransformPosition)>(0x0071b820); //__cdecl indeed
-                SDR__StartBatch = reinterpret_cast<decltype(SDR__StartBatch)>(0x00744290);
-                SDR__SetTexture = reinterpret_cast<decltype(SDR__SetTexture)>(0x00744220);
-                SDR__AddPoly = (void* (__fastcall*)(DWORD this_, DWORD unaff_edx, float* meshBuffer, float* matrix))0x00755d80;
-                SDR__EndBatch = (void* (__fastcall*)(DWORD this_))0x00777f80;
-                WWorldPos__FindClosestFace = reinterpret_cast<decltype(WWorldPos__FindClosestFace)>(0x00864ef0);
-                normalizeVector_005d9950 = reinterpret_cast<decltype(normalizeVector_005d9950)>(0x005d9950);
-                WWorldPos__HeightAtPoint = reinterpret_cast<decltype(WWorldPos__HeightAtPoint)>(0x0085e900);
-
-                //lightsUpdateReplacement
-                eReplacementTextures__constructor = (void* (__fastcall*)(void* this_, DWORD unaff, int*, DWORD))0x00521090;
-                eReplacementTextures__EntryHandle__SetNewNameHash = (void* (__fastcall*)(void* this_, DWORD unaff, DWORD))0x00521060;
-                GetCarTypeInfoFromHash = (char* (__cdecl*)(DWORD param))0x00817940;
-
-                //asm injector
-                //DAT_00b647ec = (float*)0x00b647ec;
-                DrawAmbientShadow = (void*)0x00825430;
-                FUN_00520d70 = (void*)0x00520d70;
-                break;
-            }
-        }
+        Headlights::Register();
         //functions from FEAftermarketMenu
+#if !LITEVERSION
         {
             using namespace FEAftermarketMenu;
             switch (entry) {
@@ -180,6 +250,8 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
                 break;
             }
         }
+#endif
+
         //functions from FECarList
         {
             switch (entry) {
@@ -444,21 +516,21 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
 
 
             //remove more kamikaze code
-//            utils::set<char>(0x00883a25, 0xeb); //JMP instead of JNZ
+//            utils::set<byte>(0x00883a25, 0xeb); //JMP instead of JNZ
 
             //remove function calls to seemingly broken CarLoader::PrintMemoryUsage
             {
                 utils::nop(0x00881d00, 9);
 
-                utils::set<char>(0x00883a27, 0x5f); //POP EDI
-                utils::set<char>(0x00883a28, 0x67); //POP ESI
-                utils::set<char>(0x00883a29, 0x5e); //
-                utils::set<char>(0x00883a2a, 0x5d); //POP EBP
-                utils::set<char>(0x00883a2b, 0xb8); //MOV EAX, 0x0
+                utils::set<byte>(0x00883a27, 0x5f); //POP EDI
+                utils::set<byte>(0x00883a28, 0x67); //POP ESI
+                utils::set<byte>(0x00883a29, 0x5e); //
+                utils::set<byte>(0x00883a2a, 0x5d); //POP EBP
+                utils::set<byte>(0x00883a2b, 0xb8); //MOV EAX, 0x0
                 utils::set<int>(0x00883a2c, 0x00000000); //
-                utils::set<char>(0x00883a30, 0xc2); //RET 0x8
-                utils::set<char>(0x00883a31, 0x08); //
-                utils::set<char>(0x00883a32, 0x00); //
+                utils::set<byte>(0x00883a30, 0xc2); //RET 0x8
+                utils::set<byte>(0x00883a31, 0x08); //
+                utils::set<byte>(0x00883a32, 0x00); //
             }
 
             CrashFixes::CreateTextureDetourReturn = 0x0077c6aa;
@@ -579,21 +651,21 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
             }
 
             //remove more kamikaze code
-//            utils::set<char>(0x008547e5, 0xeb); //JMP instead of JNZ
+//            utils::set<byte>(0x008547e5, 0xeb); //JMP instead of JNZ
 
             //remove function calls to seemingly broken CarLoader::PrintMemoryUsage
             {
                 utils::nop(0x00852af0, 9);
 
-                utils::set<char>(0x008547e7, 0x5f); //POP EDI
-                utils::set<char>(0x008547e8, 0x67); //POP ESI
-                utils::set<char>(0x008547e9, 0x5e); //
-                utils::set<char>(0x008547ea, 0x5d); //POP EBP
-                utils::set<char>(0x008547eb, 0xb8); //MOV EAX, 0x0
+                utils::set<byte>(0x008547e7, 0x5f); //POP EDI
+                utils::set<byte>(0x008547e8, 0x67); //POP ESI
+                utils::set<byte>(0x008547e9, 0x5e); //
+                utils::set<byte>(0x008547ea, 0x5d); //POP EBP
+                utils::set<byte>(0x008547eb, 0xb8); //MOV EAX, 0x0
                 utils::set<int>(0x008547ec, 0x00000000); //
-                utils::set<char>(0x008547f0, 0xc2); //RET 0x8
-                utils::set<char>(0x008547f1, 0x08); //
-                utils::set<char>(0x008547f2, 0x00); //
+                utils::set<byte>(0x008547f0, 0xc2); //RET 0x8
+                utils::set<byte>(0x008547f1, 0x08); //
+                utils::set<byte>(0x008547f2, 0x00); //
                 /*
                 * PATCHED
                 * pop edi
@@ -645,18 +717,20 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
             break;
         }
 
+#if !LITEVERSION
         if (Settings::EnableAllCameras) switch (entry) {
         case UC_1_0:
-            utils::set<char>(0x00529be5, 8); //change max cam to 8
-            utils::set<char>(0x00529c13, 0x56); //push esi
-            utils::set<char>(0x00528bac, 0xff); //remove force disabled drift cam
+            utils::set<byte>(0x00529be5, 8); //change max cam to 8
+            utils::set<byte>(0x00529c13, 0x56); //push esi
+            utils::set<byte>(0x00528bac, 0xff); //remove force disabled drift cam
             break;
         case UC_1_21:
-            utils::set<char>(0x005141d5, 8); //change max cam to 8
-            utils::set<char>(0x00514203, 0x56); //push esi
-            utils::set<char>(0x0051378c, 0xff); //remove force disabled drift cam
+            utils::set<byte>(0x005141d5, 8); //change max cam to 8
+            utils::set<byte>(0x00514203, 0x56); //push esi
+            utils::set<byte>(0x0051378c, 0xff); //remove force disabled drift cam
             break;
         }
+#endif
 
         // trucks collisions fix
         if (carsModuleInstalled && Settings::FixTruckTrailers) {
@@ -750,9 +824,8 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
             utils::jump(0x00777710, GeomAlloc::CounterReset);
             utils::jump(0x00777777, GeomAlloc::AllocOrSkip);
             break;
-        default:
-            std::cout << "Unsupported EXE, over polycount limit crash fix not applied.\n";
         }
+#if !LITEVERSION
         if (carsModuleInstalled && Settings::IndexBufferSize != 0x50000) switch (entry) {
         case UC_1_0: //UC 1.0
             //alloc function
@@ -779,9 +852,11 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
             utils::set<int>(0x00751160, Settings::IndexBufferSize);
             break;
         }
+#endif
 #endif // 54k crash fix
 
 #if 1
+#if !LITEVERSION
         if (carsModuleInstalled && Settings::CarsPoolSize != 0x4e20000) switch (entry) {
         case UC_1_0: //UC 1.0
             utils::set(0x0069e819, Settings::CarsPoolSize);
@@ -796,6 +871,7 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
             utils::set(0x00683119, Settings::CarsPoolSize);
             break;
         }
+#endif
 #endif //cars pool increase
 
 #if 1 // verbose
@@ -828,6 +904,7 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
         }
 #endif //verbose
 
+#if !LITEVERSION
 #if 1 // Day/night cycle
         if (carsModuleInstalled && Settings::useDayNightCycle) DayNight::Inject();
 #endif // Day/night cycle
@@ -851,6 +928,7 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
                 break;
         }
 #endif // Per kit ride height
+#endif
 
 #if 1
         if (carsModuleInstalled && Settings::HeadlightTweaksEnabled) switch (entry) {
@@ -886,7 +964,7 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
             utils::jump(0x0078d2ad, setEmissiveLightsDetour);
             setEmissiveLightsDetourReturn = (void*)0x0078d2c0;
             utils::call(0x00878834, lightsUpdateReplacement); //replace bullshit function
-            utils::set<char>(0x0087a5eb, 0x00); //fix stuck brakelights on car spawn (might be fixed by my other function anyways)
+            utils::set<byte>(0x0087a5eb, 0x00); //fix stuck brakelights on car spawn (might be fixed by my other function anyways)
 
             //automatic headlights
             if (Settings::AutomaticHeadlights) utils::call(0x006d245c, headlightsReplacement);
@@ -923,7 +1001,7 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
             utils::jump(0x007612ED, setEmissiveLightsDetour);
             setEmissiveLightsDetourReturn = (void*)0x00761300;
             utils::call(0x008491ed, lightsUpdateReplacement); //replace bullshit function
-            utils::set<char>(0x0084b01f, 0x00); //fix stuck brakelights on car spawn (might be fixed by my other function anyways)
+            utils::set<byte>(0x0084b01f, 0x00); //fix stuck brakelights on car spawn (might be fixed by my other function anyways)
 
             //automatic headlights
             if (Settings::AutomaticHeadlights) utils::call(0x006b6e1c, headlightsReplacement);
@@ -932,6 +1010,7 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
         }
 #endif // Headlights
 
+#if !LITEVERSION
 #if 1
         if (carsModuleInstalled && Settings::ExtendAftermarketMenu) switch (entry) {
             using namespace FEAftermarketMenu;
@@ -956,9 +1035,9 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
                 utils::nop(0x005ed8aa, 2);
                 RideInfo__FindPaintSlotForPartSlot = reinterpret_cast<decltype(RideInfo__FindPaintSlotForPartSlot)>(0x00843bf0);
                 DBCarPart_IsNotPaintable = (bool(__fastcall*)(DBCarPart*))utils::call(0x005ed8b0, DBCarPart_IsNotPaintable_cf_allslots_wrapper); //cast needed because a parameter is added with the following push esi
-                utils::set<char>(0x005ed8a7, 0x67); //push esi
-                utils::set<char>(0x005ed8a8, 0xff);
-                utils::set<char>(0x005ed8a9, 0xf6);
+                utils::set<byte>(0x005ed8a7, 0x67); //push esi
+                utils::set<byte>(0x005ed8a8, 0xff);
+                utils::set<byte>(0x005ed8a9, 0xf6);
             }
             if (Settings::AddMaterialToggle) {
                 FEAftermarketStateManager__GetPart = (DWORD(__fastcall*)(DWORD th, DWORD, DWORD)) 0x00575890;
@@ -989,9 +1068,9 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
                 utils::nop(0x005d445a, 2);
                 RideInfo__FindPaintSlotForPartSlot = reinterpret_cast<decltype(RideInfo__FindPaintSlotForPartSlot)>(0x00817f10);
                 DBCarPart_IsNotPaintable = (bool(__fastcall*)(DBCarPart*))utils::call(0x005d4460, DBCarPart_IsNotPaintable_cf_allslots_wrapper); //cast needed because a parameter is added with the following push esi
-                utils::set<char>(0x005d4457, 0x67); //push esi
-                utils::set<char>(0x005d4458, 0xff);
-                utils::set<char>(0x005d4459, 0xf6);
+                utils::set<byte>(0x005d4457, 0x67); //push esi
+                utils::set<byte>(0x005d4458, 0xff);
+                utils::set<byte>(0x005d4459, 0xf6);
             }
             if (Settings::AddMaterialToggle) {
                 FEAftermarketStateManager__GetPart = (DWORD(__fastcall*)(DWORD th, DWORD, DWORD)) 0x0055b7e0;
@@ -1011,6 +1090,7 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
             break;
         }
 #endif //FE aftermarket menu
+#endif
 
 #if 1
         if (carsModuleInstalled && Settings::ReadCarListFromAttrib) switch (entry) {
@@ -1138,17 +1218,19 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
             Custom = (void*)0x004a52d0;
             StartBattle = (void*)0x0048cc90;
 
-            SkipChyron = (bool*)0x012aa3a0;
+            ChyronInProgress = (bool*)0x012aa3a0;
             
             CSTATEMGR_Base__CreateSFXCTL = utils::call(0x00475068, CSTATEMGR_Base__CreateSFXCTL_wrapper);
             utils::jump(0x004a5050, Sound__MusicLogic__Ready);
 
-            utils::set<char>(0x0057f6cb, 0xeb); //jmp instead of jnz for chyron music
+            utils::set<byte>(0x0057f6cb, 0xeb); //jmp instead of jnz for chyron music
 
             utils::jump(0x0048f7c8, TransitionStopChyron);
 
             utils::call(0x004687db, GetRaceTracks_wrapper_chyron); //RaceMusic
             utils::call(0x0046f446, GetRaceTracks_wrapper_chyron); //RaceInit
+            utils::call(0x004a3345, SFXCTL_MusicPlayback__QueueValue_wrapper_mapscreen_chyron); //MapScreen
+            //utils::call(0x004a355d, SFXCTL_MusicPlayback__QueueValue_wrapper_carheaven_chyron); //CarSelect
             break;
 
         case UC_1_0:
@@ -1169,36 +1251,40 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
             Custom = (void*)0x004ae290;
             StartBattle = (void*)0x00494af0;
 
-            SkipChyron = (bool*)0x00d996b0;
+            ChyronInProgress = (bool*)0x00d996b0;
 
             CSTATEMGR_Base__CreateSFXCTL = utils::call(0x0047be18, CSTATEMGR_Base__CreateSFXCTL_wrapper);
             utils::jump(0x004ae010, Sound__MusicLogic__Ready);
 
-            utils::set<char>(0x005a165b, 0xeb); //jmp instead of jnz for chyron music
+            utils::set<byte>(0x005a165b, 0xeb); //jmp instead of jnz for chyron music
 
             utils::jump(0x00497788, TransitionStopChyron);
 
             utils::call(0x0046ef9b, GetRaceTracks_wrapper_chyron); //RaceMusic
             utils::call(0x00475ec6, GetRaceTracks_wrapper_chyron); //RaceInit
+            utils::call(0x004ac2d5, SFXCTL_MusicPlayback__QueueValue_wrapper_mapscreen_chyron); //MapScreen
+            //utils::call(0x004ac4ed, SFXCTL_MusicPlayback__QueueValue_wrapper_carheaven_chyron); //CarSelect
             break;
         }
 
         if (Settings::AddDecalsSelection) VinylsSelectMenu::Inject();
 
+#if !LITEVERSION
         if (Settings::tests) {
             ucetesting::doTests();
         }
+#endif
 
         if (Settings::AllowPerformanceDowngrade) switch (entry) {
         case UC_1_21:
-            utils::set<char>(0x005a5375, 0xeb); //allow downgrading, not showing stock though
+            utils::set<byte>(0x005a5375, 0xeb); //allow downgrading, not showing stock though
             utils::nop(0x005a5412, 6);
             utils::nop(0x005a545d, 6);
             utils::nop(0x005a549d, 6);
             utils::nop(0x005a54e1, 6);
             break;
         case UC_1_0:
-            utils::set<char>(0x005bea25, 0xeb); //allow downgrading, not showing stock though
+            utils::set<byte>(0x005bea25, 0xeb); //allow downgrading, not showing stock though
             utils::nop(0x005beac2, 6);
             utils::nop(0x005beb0d, 6);
             utils::nop(0x005beb4d, 6);
@@ -1209,11 +1295,35 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
         if (Settings::FixGPSPath) {
             switch (entry) {
             case UC_1_21:
-                utils::set<char>(0x005a88fb, 0xeb); //fix gps path disappearing when engaging a pursuit mid-race
+                utils::set<byte>(0x005a88fb, 0xeb); //fix gps path disappearing when engaging a pursuit mid-race
                 break;
             }
         }
-    } //dllmain
+
+        if (Settings::UnrestrictCarTextures) UnrestrictedCarTextures::Inject();
+
+        if (Settings::FixExeFonts && CURRENT_GAME_VERSION == UC_1_21) {
+            utils::set<UINT>(0x007201f1, 0x00000000); //force language to english ?
+            utils::set(0x00bbbbe0, AptAuxFontFactory__GetFont); //use function from 1.0 instead of whatever the hell is in the exe
+        }
+
+        if (Settings::ShowOnlineVinyls) switch (CURRENT_GAME_VERSION) {
+            case UC_1_21:
+                utils::call(0x0084477b, 0x004042c0); //spoof GIMessageAdapter::IsOnlineIntended calls in CarSkinManager::Initialize
+                utils::call(0x00844940, 0x004042c0);
+                FETreeData__GetChildren = utils::call(0x00583aa7, FETreeData__GetChildren_wrapper_onlinepause);
+				//FEPauseStateManager__HandleExitComplete = utils::set(0x00b79dcc, FEPauseStateManager__HandleExitComplete_wrapper); //disable ai control when leaving menu
+				//onlineCheck = utils::call(0x0058e274, onlineCheck_wrapper); //disable ai control when going back to career in HandleOptionSelected
+                break;
+			case UC_1_0:
+                utils::call(0x00873f38, 0x007c9730); //spoof GIMessageAdapter::IsOnlineIntended calls in CarSkinManager::Initialize
+                utils::call(0x008740fd, 0x007c9730);
+                FETreeData__GetChildren = utils::call(0x00598123, FETreeData__GetChildren_wrapper_onlinepause);
+                //FEPauseStateManager__HandleExitComplete = utils::set(0x00bef134, FEPauseStateManager__HandleExitComplete_wrapper); //disable ai control when leaving menu
+                //onlineCheck = utils::call(0x005b0784, onlineCheck_wrapper); //disable ai control when going back to career in HandleOptionSelected
+                break;
+        }
+} //dllmain
 
 
     //for (auto c : Settings::VisualStyleCycles) {

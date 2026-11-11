@@ -3,12 +3,21 @@
 #include <sys/types.h>
 #include <combaseapi.h>
 
+#pragma warning (disable: 4091)
+
+#define LITEVERSION false
+
+
 typedef unsigned int    undefined4;
 typedef unsigned int    undefined; //default
-typedef unsigned char    byte;
+typedef unsigned char byte;
 typedef unsigned char MOD_const__T_RCHAR;
 typedef void* pointer;
 
+struct bVector2 {
+    float x;
+    float y;
+};
 struct bVector3 {
     float x;
     float y;
@@ -27,15 +36,503 @@ struct bNode {
     bNode* next;
 };
 template <typename t>
-struct bTNode : bNode {
-};
+struct bTNode : bNode {};
 struct bList {
     struct bNode HeadNode; /* //bNode */
 };
 template <typename t>
-struct bTList : bList {
-};
+struct bTList : bList {};
+template <typename t>
+struct bPList : bList {};
 
+enum bChunkID {
+    BCHUNK_NULL = 0x00000000,
+    BCHUNK_TROUGH_BOUNDARY = 0x57944655,
+    BCHUNK_TRACK_OBB = 0x62A653A0,
+    BCHUNK_SURFACE_EFFECT_TRIGGER = 0x5A2FD8E1,
+    BCHUNK_AI_RACELINE = 0x55F3C2A5,
+    BCHUNK_SPEED_TEXTURE_PACK_LIST_CHUNKS = 0xB3300000,
+    BCHUNK_SPEED_TEXTURE_PACK_HEADER_CHUNKS = 0xB3310000,
+    BCHUNK_SPEED_TEXTURE_PACK_HEADER = 0x33310001,
+    BCHUNK_SPEED_TEXTURE_PACK_INDEX_TABLE = 0x33310002,
+    BCHUNK_SPEED_TEXTURE_PACK_STREAM_TABLE = 0x33310003,
+    BCHUNK_SPEED_TEXTURE_PACK_INFO_TABLE = 0x33310004,
+    BCHUNK_SPEED_TEXTURE_PACK_PLAT_INFO_TABLE = 0x33310005,
+    BCHUNK_SPEED_TEXTURE_ANIM_CHUNKS = 0xB3312000,
+    BCHUNK_SPEED_TEXTURE_ANIM_WRAPPER = 0xB3312004,
+    BCHUNK_SPEED_TEXTURE_ANIM = 0x33312001,
+    BCHUNK_SPEED_TEXTURE_ANIM_ENTRIES = 0x33312002,
+    BCHUNK_SPEED_TEXTURE_VRAM_DATA_CHUNKS = 0xB3320000,
+    BCHUNK_SPEED_TEXTURE_VRAM_DATA_HEADER = 0x33320001,
+    BCHUNK_SPEED_TEXTURE_VRAM_DATA_TABLE = 0x33320002,
+    BCHUNK_SPEED_TEXTURE_VRAM_DATA_TABLE_XENON = 0x33320003,
+    BCHUNK_PS2_TEXTURE_PACK = 0xB0300001,
+    BCHUNK_PS2_TEXTURE_PACK_HEADER = 0x30300002,
+    BCHUNK_PS2_TEXTURE_INFO = 0x30300003,
+    BCHUNK_PS2_VRAM_DATA = 0x30300004,
+    BCHUNK_PS2_TEXTURE_ANIM_PACK = 0xB0300100,
+    BCHUNK_PS2_TEXTURE_ANIM_PACK_HEADER = 0x30300101,
+    BCHUNK_PS2_TEXTURE_ANIM_ANIMS = 0x30300102,
+    BCHUNK_PS2_TEXTURE_ANIM_ENTRIES = 0x30300103,
+    BCHUNK_GAMECUBE_TEXTURE_PACK = 0xB0300091,
+    BCHUNK_GAMECUBE_TEXTURE_PACK_HEADER = 0x30300092,
+    BCHUNK_GAMECUBE_TEXTURE_INFO = 0x30300093,
+    BCHUNK_GAMECUBE_TEXTURE_DATA = 0x30300094,
+    BCHUNK_DDS_TEXTURE_DATA = 0x30300200,
+    BCHUNK_DDS_CUBEMAPTEXTURE_DATA = 0x30300201,
+    BCHUNK_PCA_TEXTURE_WEIGHTS = 0xB0300300,
+    BCHUNK_PCA_HEADER = 0x30300301,
+    BCHUNK_PCA_MEAN = 0x30300302,
+    BCHUNK_PCA_WEIGHTS = 0x30300303,
+    BCHUNK_SPEED_ESOLID_LIST_CHUNKS = 0x80134000,
+    BCHUNK_SPEED_ESOLID_HEADER_CHUNKS = 0x80134001,
+    BCHUNK_SPEED_ESOLID_LIST_HEADER = 0x00134002,
+    BCHUNK_SPEED_ESOLID_LIST_INDEX_TABLE = 0x00134003,
+    BCHUNK_SPEED_ESOLID_LIST_STREAM_TABLE = 0x00134004,
+    BCHUNK_SPEED_ESOLID_LIST_PLAT_CHUNKS = 0x80134008,
+    BCHUNK_SPEED_ESOLID_CHUNKS = 0x80134010,
+    BCHUNK_SPEED_ESOLID = 0x00134011,
+    BCHUNK_SPEED_ESOLID_TEX_TABLE = 0x00134012,
+    BCHUNK_SPEED_ESOLID_LIGHT_TABLE = 0x00134013,
+    BCHUNK_SPEED_ESOLID_TEXTYPE_TABLE = 0x00134015,
+    BCHUNK_SPEED_ESOLID_NORMAL_SMOOTHER = 0x00134017,
+    BCHUNK_SPEED_ESOLID_SMOOTH_VERTS = 0x00134018,
+    BCHUNK_SPEED_ESOLID_SMOOTH_VERTS_PLAT = 0x00134019,
+    BCHUNK_SPEED_ESOLID_POSITION_MARKERS = 0x0013401A,
+    BCHUNK_SPEED_ESOLID_MORPHTARGETS = 0x0013401D,
+    BCHUNK_SPEED_ESOLID_PLAT_CHUNKS = 0x80134100,
+    BCHUNK_SPEED_ESOLID_VERTEX_STREAM_TABLE = 0x00134C01,
+    BCHUNK_SPEED_ESOLID_MATERIAL_NAME = 0x00134C02,
+    BCHUNK_SPEED_ESOLID_GAMECUBE_PLATINFO = 0x00134800,
+    BCHUNK_SPEED_ESOLID_GAMECUBE_STRIP_ENTRY_TABLE = 0x00134801,
+    BCHUNK_SPEED_ESOLID_GAMECUBE_STRIP_DATA = 0x00134802,
+    BCHUNK_SPEED_ESOLID_GAMECUBE_MORPHVERTEX_DATA = 0x00134803,
+    BCHUNK_SPEED_ESOLID_GAMECUBE_MORPHVERTEX_WORKDATA = 0x00134804,
+    BCHUNK_SPEED_ESOLID_GAMECUBE_MORPH_INDEX_DATA = 0x00134805,
+    BCHUNK_SPEED_ESOLID_PC_PLATINFO = 0x00134900,
+    BCHUNK_SPEED_ESOLID_PC_VERTEX_DATA = 0x00134901,
+    BCHUNK_SPEED_ESOLID_PC_MESH_ENTRY_TABLE = 0x00134902,
+    BCHUNK_SPEED_ESOLID_PC_MESH_ENTRY_DATA = 0x00134903,
+    BCHUNK_SPEED_ESOLID_PS2_PLATINFO = 0x00134A00,
+    BCHUNK_SPEED_ESOLID_PS2_STRIP_ENTRY_TABLE = 0x00134A01,
+    BCHUNK_SPEED_ESOLID_PS2_STRIP_DATA = 0x00134A02,
+    BCHUNK_SPEED_ESOLID_PS2_MORPHSTRIPINDEX_DATA = 0x00134A03,
+    BCHUNK_SPEED_ESOLID_PS2_MORPHVERTEX_DATA = 0x00134A04,
+    BCHUNK_SPEED_ESOLID_PS2_MORPHVERTEX_WORKDATA = 0x00134A05,
+    BCHUNK_SPEED_ESOLID_PS2_MORPHSTRIPINDEX_OFFSET_DATA = 0x00134A06,
+    BCHUNK_SPEED_AUTOSCULPT_SELECTIONSET = 0x0013401F,
+    BCHUNK_SPEED_AUTOSCULPT_SELECTIONSET_EDGELIST = 0x00134020,
+    BCHUNK_SPEED_AUTOSCULPT_SELECTIONSET_EDGELIST_DATA = 0x00134021,
+    BCHUNK_SPEED_ESOLID_BONEHASH_DATA = 0x00134022,
+    BCHUNK_SPEED_ESOLID_LIST_XBOX_GLOBAL = 0x00134B80,
+    BCHUNK_SPEED_ESOLID_XBOX_PLATINFO = 0x00134B00,
+    BCHUNK_SPEED_ESOLID_XBOX_VERTEX_DATA = 0x00134B01,
+    BCHUNK_SPEED_ESOLID_XBOX_MESH_ENTRY_TABLE = 0x00134B02,
+    BCHUNK_SPEED_ESOLID_XBOX_MESH_ENTRY_DATA = 0x00134B03,
+    BCHUNK_SPEED_ESOLID_XENON_PLATINFO = 0x00134D00,
+    BCHUNK_SPEED_ESOLID_XENON_VERTEX_DATA = 0x00134D01,
+    BCHUNK_SPEED_ESOLID_XENON_MESH_ENTRY_TABLE = 0x00134D02,
+    BCHUNK_SPEED_ESOLID_XENON_MESH_ENTRY_DATA = 0x00134D03,
+    BCHUNK_SPEED_ESOLID_PS3_PLATINFO = 0x00134E00,
+    BCHUNK_SPEED_ESOLID_PS3_VERTEX_DATA = 0x00134E01,
+    BCHUNK_SPEED_ESOLID_PS3_MESH_ENTRY_TABLE = 0x00134E02,
+    BCHUNK_SPEED_ESOLID_PS3_MESH_ENTRY_DATA = 0x00134E03,
+    BCHUNK_SPEED_ELIGHT_CHUNKS = 0x80135000,
+    BCHUNK_SPEED_ELIGHT_PACK_HEADER = 0x00135001,
+    BCHUNK_SPEED_ELIGHT_TREE = 0x00135002,
+    BCHUNK_SPEED_ELIGHT_LIGHTARRAY = 0x00135003,
+    BCHUNK_SPEED_ELIGHTFLARE_CHUNKS = 0x80135100,
+    BCHUNK_SPEED_ELIGHTFLARE_PACK_HEADER = 0x00135101,
+    BCHUNK_SPEED_ELIGHTFLARE_FLARE_ARRAY = 0x00135102,
+    BCHUNK_SPEED_ELIGHTMATERIAL = 0x00135200,
+    BCHUNK_SPEED_ANIMATION_GROUP = 0x80034008,
+    BCHUNK_SPEED_ANIMATION_SOLID = 0x00034009,
+    BCHUNK_SPEED_ANIMATION_ROTATION_KEYS = 0x00034010,
+    BCHUNK_SPEED_ANIMATION_SKELETON = 0x00E34009,
+    BCHUNK_SPEED_ANIMATION_ANIMBANK = 0x00E34010,
+    BCHUNK_SPEED_ANIMMAN_RIG = 0x00A34009,
+    BCHUNK_SPEED_ANIMMAN_ANIMBANK = 0x00A34010,
+    BCHUNK_SPEED_ANIMMAN_PACK = 0x80A3400A,
+    BCHUNK_SPEED_ANIMMAN_RECIPE = 0x80A3400B,
+    BCHUNK_SPEED_ANIMMAN_RECIPE_HEADER = 0x00A3400C,
+    BCHUNK_SPEED_ANIMMAN_RECIPE_RIG_DATA = 0x00A3400D,
+    BCHUNK_SPEED_ANIMMAN_RECIPE_MODEL_DATA = 0x00A3400E,
+    BCHUNK_SPEED_ANIMMAN_RECIPE_TEXTURE_DATA = 0x00A3400F,
+    BCHUNK_SPEED_ANIMATION_LABELLED_FRAMES = 0x00034011,
+    BCHUNK_SPEED_POSITION_MARKERS = 0x00034013,
+    BCHUNK_SPEED_ANIMATION_TRANSLATION_KEYS = 0x00034014,
+    BCHUNK_SPEED_PS2_ELIGHT_PACK = 0x80034015,
+    BCHUNK_SPEED_PS2_ELIGHT_PACK_HEADER = 0x00034016,
+    BCHUNK_SPEED_PS2_ELIGHT_TREE = 0x00034017,
+    BCHUNK_SPEED_PS2_ELIGHT_LIGHTARRAY = 0x00034018,
+    BCHUNK_SPEED_PS2_ELIGHTFLARE_PACK = 0x80034019,
+    BCHUNK_SPEED_PS2_ELIGHTFLARE_PACK_HEADER = 0x0003401A,
+    BCHUNK_SPEED_PS2_ELIGHTFLARE_FLARE_ARRAY = 0x0003401B,
+    BCHUNK_SPEED_PS2_ELIGHT_MATERIALS = 0x0003401E,
+    BCHUNK_SPEED_PIPELINE_POLYHEDRON_CHUNKS = 0x80034020,
+    BCHUNK_SPEED_PIPELINE_POLYHEDRON = 0x00034021,
+    BCHUNK_SPEED_PIPELINE_POLYHEDRON_FACES = 0x00034022,
+    BCHUNK_SPEED_PIPELINE_POLYHEDRON_EDGES = 0x00034023,
+    BCHUNK_SPEED_PIPELINE_POLYHEDRON_VERTS = 0x00034024,
+    BCHUNK_SPEED_PIPELINE_POLYHEDRON_VORONOI_PLANES = 0x00034025,
+    BCHUNK_SPEED_SMOKEABLE_INFO = 0x00034026,
+    BCHUNK_SPEED_SMOKEABLE_SPAWNER = 0x00034027,
+    BCHUNK_SPEED_BODY_DAMAGE_INFO = 0x00034030,
+    BCHUNK_SPEED_XBOX_SOLID_LIST = 0x80034040,
+    BCHUNK_SPEED_XBOX_SOLID_LIST_HEADER = 0x00034041,
+    BCHUNK_SPEED_XBOX_SOLID_CHUNKS = 0x80034042,
+    BCHUNK_SPEED_XBOX_ESOLID = 0x00034043,
+    BCHUNK_SPEED_XBOX_MESH_ENTRY_TABLE = 0x00034044,
+    BCHUNK_SPEED_XBOX_MESH_ENTRY_DATA = 0x00034045,
+    BCHUNK_SPEED_XBOX_VERTEX_DATA = 0x00034046,
+    BCHUNK_XBOX_TEXTURE_PACK = 0xB0300081,
+    BCHUNK_XBOX_TEXTURE_PACK_HEADER = 0x30300082,
+    BCHUNK_XBOX_TEXTURE_INFO = 0x30300083,
+    BCHUNK_XBOX_TEXTURE_DATA = 0x30300084,
+    BCHUNK_FENG_FONT = 0x00030201,
+    BCHUNK_FENG_PACKAGE = 0x00030203,
+    BCHUNK_FENG_COMPRESSED_PACKAGE = 0x00030210,
+    BCHUNK_FE_CAR_PRESETS = 0x00030220,
+    BCHUNK_APT_PACKAGE = 0x00030260,
+    BCHUNK_SPEED_PC_SOLID_TEST = 0x00034060,
+    BCHUNK_SPEED_SCENERY_SECTION = 0x80034100,
+    BCHUNK_SPEED_SCENERY_SECTION_HEADER = 0x00034101,
+    BCHUNK_SPEED_SCENERY_INFOS = 0x00034102,
+    BCHUNK_SPEED_SCENERY_INSTANCES = 0x00034103,
+    BCHUNK_SPEED_SCENERY_TREE_NODES = 0x00034105,
+    BCHUNK_SPEED_SCENERY_OVERRIDE_HOOKUPS = 0x00034106,
+    BCHUNK_SPEED_SCENERY_PRECULLER_INFOS = 0x00034107,
+    BCHUNK_SPEED_SCENERY_IGA_INSTANCE_INFO = 0x00034104,
+    BCHUNK_SPEED_SCENERY_OVERRIDE_INFOS = 0x00034108,
+    BCHUNK_SPEED_SCENERY_GROUPS = 0x00034109,
+    BCHUNK_SPEED_SCENERY_HEIRARCHIES = 0x8003410B,
+    BCHUNK_SPEED_SCENERY_HEIRARCHY = 0x0003410C,
+    BCHUNK_SPEED_SCENERY_VECTOR_CULL_HEADER = 0x0003410D,
+    BCHUNK_SPEED_SCENERY_VECTOR_CULLINFO = 0x0003410E,
+    BCHUNK_SPEED_SCENERY_VECTOR_CULLINFO4 = 0x00034C00,
+    BCHUNK_SPEED_SCENERY_VECTOR_INSTANCES_INFOS = 0x0003410F,
+    BCHUNK_SPEED_TRACK_STREAMING_SECTION = 0x00034110,
+    BCHUNK_SPEED_TRACK_STREAMING_INFO = 0x00034111,
+    BCHUNK_SPEED_TRACK_STREAMING_BARRIERS = 0x00034112,
+    BCHUNK_SPEED_TRACK_STREAMING_DISC_BUNDLE = 0x00034113,
+    BCHUNK_SPEED_SCENERY_LIGHTING = 0x80034115,
+    BCHUNK_SPEED_SCENERY_LIGHTARRAY = 0x00034116,
+    BCHUNK_SPEED_SCENERY_LIGHTCONTEXTHEADER = 0x00034117,
+    BCHUNK_SPEED_SCENERY_LIGHTCONTEXT = 0x00034118,
+    BCHUNK_SPEED_TRACKROUTES = 0x00034121,
+    BCHUNK_SPEED_SIGNPOSTS = 0x00034122,
+    BCHUNK_SPEED_TRAFFIC_INTERSECTIONS = 0x00034123,
+    BCHUNK_SPEED_CROSS_TRAFFIC_EMITTERS = 0x00034124,
+    BCHUNK_SPEED_TRACK_POSITION_MARKERS = 0x00034146,
+    BCHUNK_SPEED_TRACK_PATH_MANAGER = 0x80034147,
+    BCHUNK_SPEED_TRACK_PATH_POINTS = 0x00034148,
+    BCHUNK_SPEED_TRACK_PATHS = 0x00034149,
+    BCHUNK_SPEED_TRACK_PATH_ZONES = 0x0003414A,
+    BCHUNK_SPEED_TRACK_PATH_CONN_GROUP = 0x0003414C,
+    BCHUNK_SPEED_TRACK_PATH_BARRIERS = 0x0003414D,
+    BCHUNK_SPEED_VISIBLE_SECTION_CHUNKS = 0x80034150,
+    BCHUNK_SPEED_VISIBLE_SECTION_MANAGER_INFO = 0x00034151,
+    BCHUNK_SPEED_VISIBLE_SECTION_BOUNDARIES = 0x00034152,
+    BCHUNK_SPEED_VISIBLE_SECTION_DRIVABLE = 0x00034153,
+    BCHUNK_SPEED_SPECIAL_SECTIONS_PER_TRACK = 0x00034154,
+    BCHUNK_SPEED_LOADING_SECTIONS = 0x00034155,
+    BCHUNK_SPEED_ELEV_POLYS = 0x00034156,
+    BCHUNK_SPEED_VISIBLE_SECTION_OVERLAY = 0x00034158,
+    BCHUNK_SPEED_HELI_SHEET = 0x00034159,
+    BCHUNK_SPEED_PRESCENERY_MESH = 0x00034160,
+    BCHUNK_SPEED_TOPOLOGY = 0x00034161,
+    BCHUNK_SPEED_TROUGHS = 0x80034180,
+    BCHUNK_SPEED_TROUGH_PERIMETER = 0x00034181,
+    BCHUNK_SPEED_TROUGH_QUAD_TREE_NODES = 0x00034182,
+    BCHUNK_SPEED_TROUGH_QUAD_TREE_ENTRIES = 0x00034183,
+    BCHUNK_SPEED_WALL_CLUSTERS = 0x00034184,
+    BCHUNK_SPEED_VIS_CURTAINS = 0x00034185,
+    BCHUNK_TRACK_INFO_TABLE = 0x00034201,
+    BCHUNK_SUN_INFO = 0x00034202,
+    BCHUNK_SPEED_WEATHERMAN_PACK = 0x00034250,
+    BCHUNK_HIGHLIGHT_CAMERAS = 0x80034405,
+    BCHUNK_PRERACE_CAMERAS = 0x80034410,
+    BCHUNK_POSTRACE_CAMERAS = 0x80034415,
+    BCHUNK_NIS_CAMERAS = 0x80034420,
+    BCHUNK_FLYBY_CAMERAS = 0x80034425,
+    BCHUNK_CAMERA_CAR_VORTEX = 0x00034440,
+    BCHUNK_HIGHLIGHT_CAMERA_DATA = 0x00034450,
+    BCHUNK_PRERACE_CAMERA_DATA = 0x00034460,
+    BCHUNK_POSTRACE_CAMERA_DATA = 0x00034470,
+    BCHUNK_NIS_CAMERA_DATA = 0x00034480,
+    BCHUNK_FLYBY_CAMERA_DATA = 0x00034490,
+    BCHUNK_CAMERA_SHAKE_TABLE = 0x00034492,
+    BCHUNK_TRACK_COPS = 0x80034500,
+    BCHUNK_TRACK_RADAR_TRAP = 0x00034510,
+    BCHUNK_TRACK_ROADBLOCK = 0x00034520,
+    BCHUNK_TRACK_COP_LANDMARKS = 0x00034530,
+    BCHUNK_SPEED_CARTYPEINFO_TABLE = 0x00034600,
+    BCHUNK_SPEED_SKININFO_TABLE = 0x00034601,
+    BCHUNK_SPEED_CARPART_TYPENAME_TABLE = 0x00034607,
+    BCHUNK_SPEED_CARPART_PACK_HEADER = 0x80034602,
+    BCHUNK_SPEED_CARPART_PACK = 0x00034603,
+    BCHUNK_SPEED_CARPART_PARTS_TABLE = 0x00034604,
+    BCHUNK_SPEED_CARPART_ATTRIBUTES_TABLE = 0x00034605,
+    BCHUNK_SPEED_CARPART_STRING_TABLE = 0x00034606,
+    BCHUNK_SPEED_CARPART_ANIMHOOKUP_TABLE = 0x00034608,
+    BCHUNK_SPEED_CARPART_ANIMHIDE_TABLE = 0x00034609,
+    BCHUNK_SPEED_CARPART_MODELNAMEHASH_TABLE = 0x0003460A,
+    BCHUNK_SPEED_CARPART_TYPENAMEHASH_TABLE = 0x0003460B,
+    BCHUNK_SPEED_CARPART_ATTRIBUTETABLE_TABLE = 0x0003460C,
+    BCHUNK_SPEED_CAREER_INFO = 0x80034A00,
+    BCHUNK_SPEED_CAREER_UPGRADE_INFO = 0x00034A01,
+    BCHUNK_SPEED_CAREER_EVENT_LIST = 0x00034A02,
+    BCHUNK_SPEED_CAREER_RANK_LADDERS = 0x00034A03,
+    BCHUNK_SPEED_STYLE_MOMENT_TABLE = 0x00034A07,
+    BCHUNK_SPEED_STYLE_REWARDS = 0x00034A08,
+    BCHUNK_SPEED_PERF_PACK_INFOS = 0x00034A09,
+    BCHUNK_SPEED_PERF_UPGRADE_PACKAGES = 0x00034A0A,
+    BCHUNK_UNDERGROUND_CAREER_INFO = 0x80034A10,
+    BCHUNK_UNDERGROUND_CAREER_EVENT_TABLE = 0x00034A11,
+    BCHUNK_UNDERGROUND_CAREER_SHOP_LIST = 0x00034A12,
+    BCHUNK_UNDERGROUND_VISUAL_PART_UPGRADE_LIST = 0x00034A13,
+    BCHUNK_UNDERGROUND_BRAND_LIST = 0x00034A14,
+    BCHUNK_UNDERGROUND_PERF_PACKAGE_LIST = 0x00034A15,
+    BCHUNK_UNDERGROUND_SHOWCASE_AREA_LIST = 0x00034A16,
+    BCHUNK_UNDERGROUND_SMS_MESSAGE_LIST = 0x00034A17,
+    BCHUNK_UNDERGROUND_STAGE_DATA = 0x00034A18,
+    BCHUNK_UNDERGROUND_SPONSOR_DATA = 0x00034A19,
+    BCHUNK_UNDERGROUND_CUSTOM_TUNINGS_TABLE = 0x00034A1A,
+    BCHUNK_UNDERGROUND_WORLD_CHALLENGE_TABLE = 0x00034A1B,
+    BCHUNK_UNDERGROUND_CAREER_UNLOCK_DATA = 0x00034A1C,
+    BCHUNK_UNDERGROUND_CAREER_STRING_TABLE = 0x00034A1D,
+    BCHUNK_UNDERGROUND_CAREER_BANK_TRIGGERS = 0x00034A1E,
+    bCHUNK_UNDERGROUND_CAREER_CAR_UNLOCK_TABLE = 0x00034A1F,
+    BCHUNK_PERFORMANCE_CONFIG_TABLE = 0x80034A30,
+    BCHUNK_PERFORMANCE_CONFIG = 0x00034A31,
+    BCHUNK_PERFORMANCE_EXTREMA = 0x00034A32,
+    BCHUNK_PERFORMANCE_TOPACCELTABLES = 0x00034A33,
+    BCHUNK_SPEED_DIFFICULTY_INFO = 0x00034B00,
+    BCHUNK_SPEED_ACIDFX_EFFECT_PACK = 0x80035000,
+    BCHUNK_SPEED_ACIDFX_EFFECT_PACK_HEADER = 0x00035001,
+    BCHUNK_SPEED_ACIDFX_EFFECT_PACK_EFFECTS = 0x00035002,
+    BCHUNK_SPEED_ACIDFX_EMITTER_PACK = 0x80035010,
+    BCHUNK_SPEED_ACIDFX_EMITTER_PACK_HEADER = 0x00035011,
+    BCHUNK_SPEED_ACIDFX_EMITTER_PACK_EMITTERS = 0x00035012,
+    BCHUNK_SPEED_ACIDFX_EMITTER2_PACK = 0x00035020,
+    BCHUNK_SPEED_ACIDFX_EMITTERDATA_PACK = 0x00035021,
+    BCHUNK_SPEED_EMTRIGGER_PACK = 0x80036000,
+    BCHUNK_SPEED_EMTRIGGER_PACK_HEADER = 0x00036001,
+    BCHUNK_SPEED_EMTRIGGER_PACK_TREE = 0x00036002,
+    BCHUNK_SPEED_EMTRIGGER_PACK_EVENT_TRIGGERS = 0x00036003,
+    BCHUNK_SPEED_ANIM_SCENE = 0x80037020,
+    BCHUNK_SPEED_ANIM_SCENE_HEADER_DATA = 0x00037030,
+    BCHUNK_SPEED_ANIM_SCENE_ENTITY_DATA = 0x00037040,
+    BCHUNK_SPEED_ANIM_SCENE_ENTITY_CLIP_DATA = 0x00037045,
+    BCHUNK_SPEED_ANIM_SCENE_ENTITY_UCAP_DATA = 0x00037047,
+    BCHUNK_SPEED_ANIM_SCENE_RESOUCE = 0x80037051,
+    BCHUNK_SPEED_ANIM_SCENE_RESOUCE_DATA = 0x00037061,
+    BCHUNK_SPEED_CARPART_ANIM_HEADER = 0x00037100,
+    BCHUNK_SPEED_BBGANIM_PACKHEADER = 0x00037210,
+    BCHUNK_SPEED_BBGANIM_BLOCKHEADER = 0x00037220,
+    BCHUNK_SPEED_BBGANIMPIPE_KEYFRAMES = 0x00037230,
+    BCHUNK_SPEED_BBGANIM_KEYFRAMES = 0x00037240,
+    BCHUNK_SPEED_BBGANIM_INSTANCE_NODE = 0x00037250,
+    BCHUNK_SPEED_BBGANIM_INSTANCE_TREE = 0x00037260,
+    BCHUNK_SPEED_BBGANIM_ENDPACKHEADER = 0x00037270,
+    BCHUNK_ALLOCATED_HOT_CHUNK = 0x00038000,
+    BCHUNK_LANGUAGE = 0x00039000,
+    BCHUNK_SUBTITLES = 0x00039010,
+    BCHUNK_SPEED_DEMO_REPLAY_INFO = 0x00039100,
+    BCHUNK_SPEED_DEMO_REPLAY_SNAPSHOT = 0x00039101,
+    BCHUNK_SPEED_DEMO_REPLAY_BREPEAT = 0x00039102,
+    BCHUNK_FONT_INFO = 0x00030200,
+    BCHUNK_FONTREAL_INFO = 0x00030201,
+    BCHUNK_FONT = 0x00030202,
+    BCHUNK_FONTTHUG_INFO = 0x00015010,
+    BCHUNK_SPEED_GJK_POLYHEDRON = 0x00039200,
+    BCHUNK_SPEED_GJK_POLYHEDRON_VERTS = 0x00039201,
+    BCHUNK_SPEED_GJK_POLYHEDRON_NEIGHBOURS = 0x00039202,
+    BCHUNK_SPEED_SPLINE_PACK = 0x8003B000,
+    BCHUNK_SPEED_QUICKSPLINE = 0x8003B001,
+    BCHUNK_SPEED_QUICKSPLINE_INSTANCE = 0x0003B002,
+    BCHUNK_SPEED_QUICKSPLINE_POINTS = 0x0003B003,
+    BCHUNK_SPEED_SPLINE_RANGE_END = 0x0003B100,
+    BCHUNK_ICE_CAMERAS = 0x0003B200,
+    BCHUNK_WORLD_OBJECTS = 0x0003B300,
+    BCHUNK_IRX_BUNDLE_FILE = 0x0003B400,
+    BCHUNK_SND_STICHBUNDLE = 0x8003B500,
+    BCHUNK_SND_STICHDATA = 0x0003B502,
+    BCHUNK_SND_SAMPLEREF = 0x0003B503,
+    BCHUNK_SND_STICHBUNDLE_HEADER = 0x0003B501,
+    BCHUNK_PARAMETER_MAPS_DATA = 0x8003B600,
+    BCHUNK_PARAMETER_MAPS_LAYER_DATA = 0x8003B601,
+    BCHUNK_PARAMETER_MAPS_LAYER_HEADER = 0x0003B602,
+    BCHUNK_PARAMETER_MAPS_LAYER_FIELD_TYPES = 0x0003B603,
+    BCHUNK_PARAMETER_MAPS_LAYER_FIELD_OFFSETS = 0x0003B604,
+    BCHUNK_PARAMETER_MAPS_LAYER_PARAMETER_DATA = 0x0003B605,
+    BCHUNK_PARAMETER_MAPS_LAYER_MAP_DATA = 0x0003B606,
+    BCHUNK_SPEED_BOUNDS_PACK = 0x8003B900,
+    BCHUNK_SPEED_BOUNDS = 0x0003B901,
+    BCHUNK_CARP_WCOLLISIONPACK = 0x0003B801,
+    BCHUNK_CARP_WGRID = 0x0003B800,
+    BCHUNK_CARP_WGRID_ISLAND_DATA = 0x0003B802,
+    BCHUNK_CARP_TRIGGER = 0x0003B803,
+    BCHUNK_CARP_EVENT_SEQUENCES = 0x8003B810,
+    BCHUNK_CARP_EVENT_SEQUENCE = 0x0003B811,
+    BCHUNK_ATTRIBUTE_DATA = 0x0003B700,
+    BCHUNK_FE_VAULT_DATA = 0x0003B701,
+    BCHUNK_SPEED_EMITTER_LIBRARY = 0x0003BC00,
+    BCHUNK_SPEED_XENON_TEXTURE_PAGE = 0x0003BD00,
+    BCHUNK_SPLINE_MATRIX = 0x00019007,
+    BCHUNK_VS_VINYL = 0x8003CE00,
+    BCHUNK_VS_VINYL_MEMBERS = 0x0003CE01,
+    BCHUNK_VS_VINYL_PATHSETS = 0x0003CE02,
+    BCHUNK_VS_PATHSET = 0x8003CE03,
+    BCHUNK_VS_PATHSET_MEMBERS = 0x0003CE04,
+    BCHUNK_VS_PATHSET_PATHDATA = 0x0003CE05,
+    BCHUNK_VS_PATHSET_PATHVECTORS = 0x0003CE06,
+    BCHUNK_VS_PATHSET_FILLEFFECT = 0x0003CE07,
+    BCHUNK_VS_PATHSET_STROKEEFFECT = 0x0003CE08,
+    BCHUNK_VS_PATHSET_DROPSHADOWEFFECT = 0x0003CE09,
+    BCHUNK_VS_PATHSET_INNERGLOWEFFECT = 0x0003CE0A,
+    BCHUNK_VS_PATHSET_INNERSHADOWEFFECT = 0x0003CE0B,
+    BCHUNK_VS_PATHSET_GRADIENTEFFECT = 0x0003CE0C,
+    BCHUNK_VS_ALIGNMENTDB = 0x8003CE0D,
+    BCHUNK_VS_ALIGNMENTDB_MEMBERS = 0x0003CE0E,
+    BCHUNK_VS_ALIGNMENTDB_CARS = 0x0003CE0F,
+    BCHUNK_VS_ALIGNMENTDB_POINTS = 0x0003CE10,
+    BCHUNK_VS_ALIGNMENTDB_VINYLS = 0x0003CE11,
+    BCHUNK_TEST_TYPE = 0x00040000,
+    BCHUNK_NAME = 0x00000001,
+    BCHUNK_FILE = 0x00000002,
+    BCHUNK_LONG_NUMBER = 0x00000003,
+    BCHUNK_FLOAT_NUMBER = 0x00000004,
+    BCHUNK_BPOLY = 0x00010001,
+    BCHUNK_BMESH = 0x80010100,
+    BCHUNK_BMESH_DATA = 0x00010101,
+    BCHUNK_TEXTURE_NAME = 0x00010102,
+    BCHUNK_MATERIAL_NAME = 0x00010103,
+    BCHUNK_ATTRIBUTES = 0x00010104,
+    BCHUNK_BB_MATERIAL_NAME = 0x00010105,
+    BCHUNK_BB_TEXTURE_SLOT_NAME = 0x00010106,
+    BCHUNK_EXPORTER_CONFIG = 0x00010F00,
+    BCHUNK_BBG_FILE_CHECKSUM = 0x00010F10,
+    BCHUNK_BSCENE = 0x80011000,
+    BCHUNK_BSCENE_VERSION = 0x00011001,
+    BCHUNK_BSCENE_DATE = 0x00011002,
+    BCHUNK_BSCENE_DATA = 0x00011003,
+    BCHUNK_BSCENE_VERSION_EXPORTER = 0x00011004,
+    BCHUNK_BSCENE_SCALE = 0x00011005,
+    BCHUNK_BANIM_TREE = 0x80011100,
+    BCHUNK_BANIM_TREE_DATA = 0x00011100,
+    BCHUNK_BANIM_TREE_NODE = 0x00011101,
+    BCHUNK_BANIM_LOCAL_MAP = 0x00011102,
+    BCHUNK_BANIM_BONES = 0x00011103,
+    BCHUNK_BGEOM = 0x80011200,
+    BCHUNK_BGEOM_VLIST = 0x00011201,
+    BCHUNK_BGEOM_FLIST = 0x00011202,
+    BCHUNK_BGEOM_CLIST = 0x00011203,
+    BCHUNK_BGEOM_NLIST = 0x00011204,
+    BCHUNK_BGEOM_ULIST = 0x00011205,
+    BCHUNK_BGEOM_MATRIX = 0x00011206,
+    BCHUNK_BGEOM_DATA = 0x00011207,
+    BCHUNK_BGEOM_PROPERTIES = 0x00011208,
+    BCHUNK_BGEOM_INSTANCE = 0x00011209,
+    BCHUNK_BGEOM_STRIPPED_INSTANCE = 0x0001120A,
+    BCHUNK_BGEOM_EXTENTS = 0x00011210,
+    BCHUNK_BGEOM_LLIST = 0x00011211,
+    BCHUNK_BGEOM_ELIST = 0x00011212,
+    BCHUNK_BGEOM_PLIST = 0x00011213,
+    BCHUNK_BGEOM_BNLIST = 0x00011214,
+    BCHUNK_BGEOM_STRIP = 0x00011215,
+    BCHUNK_BGEOM_STRIPLIST = 0x80011216,
+    BCHUNK_BGEOM_SMOOTHLIST = 0x00011217,
+    BCHUNK_BGEOM_MORPHCHILD = 0x00011225,
+    BCHUNK_BGEOM_AFULIST = 0x80011218,
+    BCHUNK_BGEOM_AULIST = 0x00011219,
+    BCHUNK_BGEOM_PIVOT_MATRIX = 0x0001121A,
+    BCHUNK_BGEOM_AFFLIST = 0x8001121B,
+    BCHUNK_BGEOM_AFLIST = 0x0001121C,
+    BCHUNK_BGEOM_ALIST = 0x8001121D,
+    BCHUNK_BGEOM_ARLIST = 0x0001121E,
+    BCHUNK_BGEOM_APLIST = 0x0001121F,
+    BCHUNK_BGEOM_ASLIST = 0x00011220,
+    BCHUNK_BGEOM_PARENT = 0x00011221,
+    BCHUNK_BGEOM_ICLIST = 0x00011222,
+    BCHUNK_BGEOM_ICELIST = 0x00011223,
+    BCHUNK_BGEOM_CLRCHANNEL = 0x00011224,
+    BCHUNK_BGEOM_RVLIST = 0x00011401,
+    BCHUNK_BGEOM_RFLIST = 0x00011402,
+    BCHUNK_BGEOM_RCLIST = 0x00011403,
+    BCHUNK_BGEOM_RNLIST = 0x00011404,
+    BCHUNK_BGEOM_RULIST = 0x00011405,
+    BCHUNK_BGEOM_RLLIST = 0x00011411,
+    BCHUNK_BGEOM_RELIST = 0x00011412,
+    BCHUNK_BGEOM_RPLIST = 0x00011413,
+    BCHUNK_BGEOM_RBNLIST = 0x00011414,
+    BCHUNK_BGEOM_RSTRIPL = 0x00011216,
+    BCHUNK_BGEOM_RSMOOTH = 0x00011417,
+    BCHUNK_BGEOM_RAFFLIST = 0x00011418,
+    BCHUNK_BGEOM_RICLIST = 0x00011419,
+    BCHUNK_BGEOM_RICELIST = 0x00011420,
+    BCHUNK_BGEOM_RMCHILD = 0x00011421,
+    BCHUNK_BANIM = 0x80011300,
+    BCHUNK_BANIM_DATA = 0x00011300,
+    BCHUNK_BANIM_NODE = 0x80011301,
+    BCHUNK_BANIM_NODE_DATA = 0x00011302,
+    BCHUNK_BANIM_ROT_LIST = 0x00011303,
+    BCHUNK_BANIM_NODE_MAX = 0x00011304,
+    BCHUNK_BANIM_POS_LIST = 0x00011305,
+    BCHUNK_BANIM_SCL_LIST = 0x00011306,
+    BCHUNK_MATLIST = 0x80012000,
+    BCHUNK_MATERIAL = 0x80012001,
+    BCHUNK_MATERIAL_ID = 0x00012003,
+    BCHUNK_MATERIAL_COMPIDS = 0x00012004,
+    BCHUNK_MATERIAL_CUSTOMATTRIBUTE = 0x00012100,
+    BCHUNK_MATERIAL_MEDIAMUNCHERITEM = 0x00012101,
+    BCHUNK_MATERIAL_DIRECTXEFFECT = 0x00012102,
+    BCHUNK_MATDATA = 0x00012002,
+    BCHUNK_TEXTURE = 0x80012004,
+    BCHUNK_TEXTURE_ID = 0x00012005,
+    BCHUNK_TEXTURE_TYPE = 0x00012006,
+    BCHUNK_TEXTURE_AMOUNT = 0x00012007,
+    BCHUNK_TEXTURE_COLOUR = 0x00012008,
+    BCHUNK_TEXTURE_VALUE = 0x00012009,
+    BCHUNK_TEXTURE_MAPCHANNEL = 0x0001200A,
+    BCHUNK_TEXTURE_TYPENAME = 0x0001200B,
+    BCHUNK_SELECTION_SET = 0x80013000,
+    BCHUNK_NAMED_SELECTION = 0x00013000,
+    BCHUNK_SELECTION_NAME = 0x00013001,
+    BCHUNK_VERT_SELECTION_SET = 0x00014100,
+    BCHUNK_EDGE_SELECTION_SET = 0x00014200,
+    BCHUNK_FACE_SELECTION_SET = 0x00014300,
+    BCHUNK_SUBOBJ_SELECTION_INDICES = 0x00014400,
+    BCHUNK_BCAMERA = 0x80015000,
+    BCHUNK_BCAMERA_DATA = 0x00015000,
+    BCHUNK_BCAMERA_POS_LIST = 0x00015001,
+    BCHUNK_BCAMERA_ROT_LIST = 0x00015002,
+    BCHUNK_BCAMERA_FOV_LIST = 0x00015003,
+    BCHUNK_BCAMERA_FOCAL_DISTANCE_LIST = 0x00015004,
+    BCHUNK_LIGHT = 0x80018000,
+    BCHUNK_LIGHT_TYPE = 0x00018001,
+    BCHUNK_LIGHT_ATTENUATION = 0x00018002,
+    BCHUNK_LIGHT_OVERSHOOT = 0x00018003,
+    BCHUNK_LIGHT_SHAPE = 0x00018004,
+    BCHUNK_LIGHT_KEY_COUNT = 0x00018005,
+    BCHUNK_LIGHT_KEY = 0x00018006,
+    BCHUNK_LIGHT_NAMESET = 0x00018007,
+    BCHUNK_LIGHT_RANGE_END = 0x00018100,
+    BCHUNK_SPLINE = 0x80019000,
+    BCHUNK_SPLINE_ID = 0x00019001,
+    BCHUNK_SPLINE_LENGTH = 0x00019002,
+    BCHUNK_SPLINE_CLOSED = 0x00019003,
+    BCHUNK_SPLINE_NUM_CVS = 0x00019004,
+    BCHUNK_SPLINE_CV_TABLE = 0x00019005,
+    BCHUNK_SPLINE_PROPERTIES = 0x00019006,
+    BCHUNK_SPLINE_RANGE_END = 0x00019100,
+    BCHUNK_CAFFEINE_LAYER = 0x80017000,
+    BCHUNK_CAFFEINE_LAYER_HEADER = 0x00017001,
+    BCHUNK_CAFFEINE_OBJECT = 0x00017002,
+    BCHUNK_CAFFEINE_ATTRIBUTE = 0x00017003,
+    BCHUNK_CAFFEINE_MESH = 0x00017004,
+    BCHUNK_AUDIO_REVERB_GEOM = 0x0003D000
+};
 
 enum eAemsUpgradeLevel {
     AEMS_LEVEL0 = 0,
@@ -1411,7 +1908,56 @@ enum AttribTypes {
 };
 
 
+struct bChunk {
+    bChunkID ID; /* //T_UINT4 */
+    int Size; /* //T_INT4 */
+};
 
+
+enum CarUsageType {
+    CAR_USAGE_TYPE_RACING = 0,
+    CAR_USAGE_TYPE_COP = 1,
+    CAR_USAGE_TYPE_TRAFFIC = 2,
+    CAR_USAGE_TYPE_WHEELS = 3,
+    CAR_USAGE_TYPE_UNIVERSAL = 4
+};
+struct CarTypeInfo {
+    char CarTypeName[32]; /* // */
+    char BaseModelName[16]; /* // */
+    char GeometryFilename[64]; /* // */
+    char ManufacturerName[64]; /* // */
+    int CarTypeNameHash; /* //T_UINT4 */
+    float HeadlightFOV; /* //T_REAL32 */
+    byte padHighPerformance; /* //T_CHAR */
+    byte NumAvailableSkinNumbers; /* //T_CHAR */
+    byte WhatGame; /* //T_CHAR */
+    byte ConvertableFlag; /* //T_CHAR */
+    byte WheelOuterRadius; /* //T_CHAR */
+    byte WheelInnerRadiusMin; /* //T_CHAR */
+    byte WheelInnerRadiusMax; /* //T_CHAR */
+    byte pad0; /* //T_CHAR */
+    struct bVector3 HeadlightPosition; /* //bVector3 */
+    struct bVector3 DriverRenderingOffset; /* //bVector3 */
+    struct bVector3 InCarSteeringWheelRenderingOffset; /* //bVector3 */
+    int Type; /* //T_INT4 */
+    enum CarUsageType UsageType; /* //CarUsageType */
+    int CarMemTypeHash; /* //T_UINT4 */
+    byte MaxInstances[5]; /* // */
+    byte WantToKeepLoaded[5]; /* // */
+    byte pad4[2]; /* // */
+    float MinTimeBetweenUses[5]; /* // */
+    byte AvailableSkinNumbers[10]; /* // */
+    byte DefaultSkinNumber; /* //T_CHAR */
+    byte Skinnable; /* //T_CHAR */
+    int Padding; /* //T_INT4 */
+    int DefaultBasePaint; /* //T_INT4 */
+};
+
+
+enum FECarShaperRigID {
+    FECarShaperRigDefault,
+    FECarShaperRigCustomization
+};
 
 
 struct FETreeDataNode {
@@ -1709,6 +2255,37 @@ struct Timer {
     int PackedTime; /* //T_INT4 */
 };
 
+namespace rw {
+    struct RGBA {
+        int m_rgba; /* //T_UINT4 */
+    };
+    
+    namespace math {
+        namespace fpu {
+            template <typename T>
+            struct Vector2Template {
+                T x; /* //T */
+                T y; /* //T */
+            };
+        }
+	}
+}
+
+namespace EA {
+    namespace aptaux {
+        namespace runtime {
+            struct ITrackedObject {
+                void* __vt;
+            };
+            struct IFontFactory : ITrackedObject {
+                //struct EA::aptaux::runtime::ITrackedObject __inherit_0; /* //EA::aptaux::runtime::ITrackedObject */
+            };
+            struct IFont : ITrackedObject {
+                //struct EA::aptaux::runtime::ITrackedObject __inherit_0; /* //EA::aptaux::runtime::ITrackedObject */
+            };
+        }
+    }
+}
 namespace bstl {
     struct base_allocator {
         MOD_const__T_RCHAR* mName; /* //MOD_const__T_RCHAR* */
@@ -1793,14 +2370,33 @@ struct eastl__ListBase_Music__PathNamedValuePair_eastl__fixed_node_pool_16_32_4_
 };
 struct eastl__fixed_list_Music__PathNamedValuePair_32_1_bstl__allocator {
     struct eastl__ListBase_Music__PathNamedValuePair_eastl__fixed_node_pool_16_32_4_0_1_bstl_allocator_ __inherit_0; /* //eastl::list<Music::PathNamedValuePair,eastl::fixed_node_pool<16,32,4,0,1,bstl::allocator> > */
-    byte mBuffer[528]; /* // */
+    byte mBuffer[520]; /* // */
 };
 struct PathValQueue {
-    struct eastl__fixed_list_Music__PathNamedValuePair_32_1_bstl__allocator __inherit_4; /* //eastl::fixed_list<Music::PathNamedValuePair,32,1,bstl::allocator> */
     struct AudioMemBase __inherit_0; /* //AudioMemBase */
+    struct eastl__fixed_list_Music__PathNamedValuePair_32_1_bstl__allocator __inherit_4; /* //eastl::fixed_list<Music::PathNamedValuePair,32,1,bstl::allocator> */
 };
 
 struct SFXCTL_MusicPlayback;
+
+enum eFEGameMode {
+    eFE_GAME_MODE_NONE = 0,
+    eFE_GAME_MODE_CAREER = 1,
+    eFE_GAME_MODE_ONLINE_GAME_ROOM = 2,
+    eFE_GAME_MODE_ONLINE = 3,
+    eFE_GAME_MODE_OPTIONS = 4,
+    eFE_GAME_MODE_OPTIONS_PC_CONTROLLER_CONFIG = 5,
+    eFE_GAME_MODE_POST_RACE = 6,
+    eFE_GAME_MODE_STATISTICS = 7,
+    eFE_GAME_MODE_BOOTFLOW = 8,
+    eFE_GAME_MODE_PRESS_START = 9,
+    eFE_GAME_MODE_PAUSE = 10,
+    eFE_GAME_MODE_CAR_HEAVEN = 11,
+    eFE_GAME_MODE_MAP = 12,
+    eFE_GAME_MODE_LOADING = 13,
+    eFE_GAME_MODE_MEMCARD = 14,
+    eFE_GAME_MODE_CREDITS = 15
+};
 
 namespace Sound {
     enum MusicSignal {
@@ -1925,6 +2521,14 @@ namespace Sound {
         float OpponentDamageThreshold[2]; /* // */
     };
 }
+namespace SoundAI {
+    enum PursuitState {
+        kActive=0,
+        kSearching=1,
+        kInactive=2,
+        kOtherTarget=3
+    };
+}
 
 namespace Music {
     enum MusicProject {
@@ -1941,19 +2545,27 @@ namespace Music {
         float AvgNumCopsLOS; /* //T_REAL32 */
         int AvgNumCopsInFormation; /* //T_REAL32 */ //incorrect
         float AvgPlayerSpeed; /* //T_REAL32 */
-        int SoundAIState; /* //T_INT4 */
+        SoundAI::PursuitState SoundAIState; /* //T_INT4 */
         int CopAIState; /* //T_INT4 */
         int Flags; /* //T_UINT4 */
     };
 
+    enum GameModeFlags{
+        MISSION = 1,
+        RACE = 2,
+        WANTED = 4,
+        COPSROBBERS = 8
+    };
+
     struct MiscGameData {
-        int FEScreenID; /* //T_INT4 */
-        int FEMode; /* //T_INT4 */
+        FEScreenID FEScreenID; /* //T_INT4 */
+        eFEGameMode FEMode; /* //T_INT4 */
         int EventType; /* //T_INT4 */
-        int GameModeFlag; /* //T_UINT4 */
+        Music::GameModeFlags GameModeFlag; /* //T_UINT4 */
         float RacePercentComplete; /* //T_REAL32 */
-        int unk1;
-        int unk2;
+        int pad_14;
+        int pad_18;
+        int pad_1c;
         struct bVector3 StartPosition; /* //bVector3 */
         struct Sound::ChasedownMusicTuning ChaseTune; /* //Sound::ChasedownMusicTuning */
         struct Sound::BattleMusicTuning BattleTune; /* //Sound::BattleMusicTuning */
@@ -1967,6 +2579,33 @@ namespace Music {
         pointer SavedState; /* //null* */
         struct Timer Timestamp; /* //Timer */
     };
+
+    enum PathfinderControlFlags{
+        PAUSE = 1,                 // 1 << 0
+        ATTACHED = 2,              // 1 << 1
+        EVENT_PENDING = 4,         // 1 << 2
+        SWAP_PENDING = 8,          // 1 << 3
+        INTERRUPT = 16,            // 1 << 4
+        STOP = 32,                 // 1 << 5
+        JUMP = 64,                 // 1 << 6
+        GAME_EVENT_WIN = 128,      // 1 << 7
+        GAME_EVENT_LOSE = 256,     // 1 << 8
+        GAME_TERMINATE = 512,      // 1 << 9
+        WAIT = 1024,               // 1 << 10
+        WAIT_SONG_CB = 2048,       // 1 << 11
+        RESTART = 4096,            // 1 << 12
+        CREDITS = 8192,            // 1 << 13
+        ZERO_VOL = 16384,          // 1 << 14
+        END_MISSION = 32768,       // 1 << 15
+        RESTART_RACE = 65536,      // 1 << 16
+        BUSTED = 131072,           // 1 << 17
+        CUSTOM = 262144,           // 1 << 18
+        SUSPEND_CUSTOM = 524288,   // 1 << 19
+        AUDITION = 1048576,        // 1 << 20
+        CHYRON_PENDING = 2097152,  // 1 << 21
+        LOADING_MUSIC = 4194304,   // 1 << 22
+        HALT = 8388608             // 1 << 23
+    };
 }
 
 struct SFXCTL_MusicPlayback {
@@ -1976,6 +2615,7 @@ struct SFXCTL_MusicPlayback {
     enum Music::MusicProject mSwapProjectID; /* //T_INT4 */
     struct PathValQueue mPathValQueue; /* //PathValQueue */
     struct Music::PursuitData mPursuitData; /* //Music::PursuitData */
+    unsigned int pad_2ec;
     struct Music::MiscGameData mGameData; /* //Music::MiscGameData */
     struct Music::SaveState mSaveState; /* //Music::SaveState */
     struct Hermes::SmartHandle mMsgTerminateMusic; /* //Hermes::SmartHandle */
@@ -2143,6 +2783,8 @@ namespace Attrib {
 
         static Attrib::Definition* (__cdecl* GetDefinition)(Attrib::Definition* defStart, Attrib::Definition* defEnd, Attrib::Definition* match);
         //= (Attrib::Definition * (__cdecl*)(Attrib::Definition * defStart, Attrib::Definition * defEnd, Attrib::Definition * match))0x0;
+		static DWORD (__fastcall* GetFirstCollection)(Attrib::Class* this_);
+		static DWORD(__fastcall* GetNextCollection)(Attrib::Class* this_, DWORD edx, DWORD collectionKey);
     };
 
     struct ClassTable__Node {
@@ -2226,9 +2868,10 @@ namespace Attrib {
         static void* (__fastcall* GetAttributePointer)(InstanceBase* this_, DWORD edx, DWORD key, DWORD stuff);
 
         static void(__fastcall* constructor)(InstanceBase* this_, DWORD edx, Collection* node, DWORD stuff);
+        static void(__fastcall* constructor_RefSpec)(InstanceBase* this_, DWORD edx, RefSpec* refspec, DWORD stuff);
         static void(__fastcall* destructor)(InstanceBase* this_);
 
-        static void(__fastcall* Get)(InstanceBase* this_, DWORD unaff, struct Attribute*, DWORD hash);
+        static struct Attribute* (__fastcall* Get)(InstanceBase* this_, DWORD unaff, struct Attribute*, DWORD hash);
         static DWORD(__fastcall* GetCollectionKey)(Attrib::Instance* this_);
         static bool(__fastcall* Contains)(InstanceBase* this_, DWORD edx, DWORD key);
         static DWORD* (__fastcall* GetRaceTracks)(InstanceBase*, DWORD edx, DWORD);
@@ -2362,6 +3005,12 @@ struct DBCarPart {
     unsigned short kitNum;
     unsigned short materialFlags;
     unsigned char pad;
+
+    static DWORD(__fastcall* GetTextureNameHash)(DBCarPart*);
+};
+struct SafeCarPart {
+    DBCarPart localPart; /* //DBCarPart */
+    MOD_const__T_RCHAR* pDebugName; /* //MOD_const__T_RCHAR* */
 };
 
 struct FEStateOption {
@@ -2412,7 +3061,7 @@ interface FEStateManager {
         undefined(__fastcall *HandleOptionHighlighted)(FEStateManager* _this, DWORD edx, char*);
         void(__fastcall* HandleOptionSelected)(FEStateManager* _this, DWORD edx, DWORD, undefined4, undefined4); //FETreeNodeID
         void (__fastcall *HandlePadAccept)(FEStateManager* _this);
-        undefined(__fastcall* HandlePadBack)(FEStateManager* _this, DWORD edx, undefined4);
+        undefined(__fastcall* HandlePadBack)(FEStateManager* _this);
         void (__fastcall *HandlePadDown)(FEStateManager* _this);
         undefined(__fastcall* HandlePadButton0)(FEStateManager* _this);
         undefined(__fastcall* HandlePadButton1)(FEStateManager* _this);
@@ -2554,7 +3203,6 @@ struct FEPerformanceStateManager : FEStateManager {
     bool mShouldPlayPurchaseSound;
 };
 
-
 namespace FeCust{
     struct ColourPartData {
         byte s; /* //T_UCHAR */
@@ -2644,6 +3292,436 @@ namespace CarSkinManager {
         eCST_CopyToDestinationNoCompression = 13
     };
 }
+
+enum CarLoadState {
+    CARLOADSTATE_QUEUED = 0,
+    CARLOADSTATE_LOADING = 1,
+    CARLOADSTATE_LOADED = 2,
+    CARLOADSTATE_UNLOADED = 3
+};
+enum ResourceFileType {
+    RESOURCE_FILE_NONE = 0,
+    RESOURCE_FILE_GLOBAL = 1,
+    RESOURCE_FILE_FRONTEND = 2,
+    RESOURCE_FILE_INGAME = 3,
+    RESOURCE_FILE_TRACK = 4,
+    RESOURCE_FILE_NIS = 5,
+    RESOURCE_FILE_CAR = 6,
+    RESOURCE_FILE_LANGUAGE = 7,
+    RESOURCE_FILE_REPLAY = 8
+};
+
+namespace cBBFXMaterial {
+    enum eBBFXType {
+        BBFXInvalid = 0,
+        BBFXDefault = 1,
+        BBFXCar = 2,
+        BBFXTrafficCar = 3,
+        BBFXOcean = 4,
+        BBFXShadow = 5,
+        BBFXStandard = 6,
+        BBFXWorldBone = 7
+    };
+}
+
+
+struct eTextureEntry {
+    int NameHash; /* //T_UINT4 */
+    int TypeHash; /* //T_UINT4 */
+    struct TextureInfo* pTextureInfo; /* //TextureInfo* */
+};
+struct eStreamingEntry {
+    int NameHash; /* //T_UINT4 */
+    int ChunkByteOffset; /* //T_UINT4 */
+    int ChunkByteSize; /* //T_INT4 */
+    int UncompressedSize; /* //T_INT4 */
+    byte UserFlags; /* //T_UCHAR */
+    byte Flags; /* //T_UCHAR */
+    short RefCount; /* //T_USHORT */
+    int ChunkData; /* //T_32PUCHAR */
+};
+struct eSolidListHeader {
+    bTNode<eSolidListHeader> __inherit_0; /* //bTNode<eSolidListHeader> */
+    int Version; /* //T_INT4 */
+    int NumSolids; /* //T_INT4 */
+    byte Filename[56]; /* // */
+    byte GroupName[32]; /* // */
+    int PermChunkByteOffset; /* //T_UINT4 */
+    int PermChunkByteSize; /* //T_UINT4 */
+    short MaxSolidChunkByteAlignment; /* //T_SHORT */
+    short EndianSwapped; /* //T_SHORT */
+    void* SolidIndexEntryTable; /* //eSolidIndexEntry* */
+    void* SolidStreamEntryTable; /* //eStreamingEntry* */
+    short NumTexturePacks; /* //T_SHORT */
+    short NumDefaultTextures; /* //T_SHORT */
+    struct bPList<struct TexturePack> TexturePackList; /* //bPList<TexturePack> */
+    struct bPList<eTextureEntry> DefaultTextureList; /* //bPList<eTextureEntry> */
+};
+struct eStreamingPackHeaderLoadingInfo {
+    int HeaderChunksSize; /* //T_INT4 */
+    int HeaderChunksMemCopied; /* //T_INT4 */
+    pointer LoadingDoneCallback; /* //null* */
+    int LoadingDoneCallbackParam; /* //T_32PVOID */
+};
+struct eStreamingPack {
+    bTNode<eStreamingPack> __inherit_0; /* //bTNode<eStreamingPack> */
+    MOD_const__T_RCHAR* Filename; /* //MOD_const__T_RCHAR* */
+    short HeaderMemoryPoolNum; /* //T_SHORT */
+    byte HeaderMemoryCategory; /* //T_CHAR */
+    byte DisabledFlag; /* //T_CHAR */
+    eStreamingPackHeaderLoadingInfo* LoadingInfo; /* //eStreamingPackHeaderLoadingInfo* */
+    int HeaderLoaded; /* //T_INT4 */
+    int HeaderSize; /* //T_INT4 */
+    bChunk* HeaderChunks; /* //bChunk* */
+    struct ResourceFile* pResourceFile; /* //ResourceFile* */
+    eStreamingEntry* StreamingEntryTable; /* //eStreamingEntry* */
+    int StreamingEntryNumEntries; /* //T_INT4 */
+    int NumLoadsPending; /* //T_INT4 */
+    int NumLoadedStreamingEntries; /* //T_INT4 */
+    int NumLoadedBytes; /* //T_INT4 */
+    int RefCount; /* //T_INT4 */
+    eSolidListHeader* SolidListHeader; /* //eSolidListHeader* */
+    struct TexturePackHeader* pTexturePackHeader; /* //TexturePackHeader* */
+};
+
+struct TextureIndexEntry {
+    int NameHash; /* //T_UINT4 */
+    struct TextureInfo* pTextureInfo; /* //TextureInfo* */
+};
+struct TexturePackHeader {
+    int Version; /* //T_INT4 */
+    byte Name[28]; /* // */
+    byte Filename[64]; /* // */
+    int FilenameHash; /* //T_UINT4 */
+    int PermChunkByteOffset; /* //T_UINT4 */
+    int PermChunkByteSize; /* //T_UINT4 */
+    short Flags; /* //T_USHORT */
+    short EndianSwapped; /* //T_SHORT */
+    struct TexturePack* pTexturePack; /* //TexturePack* */
+    TextureIndexEntry* TextureIndexEntryTable; /* //TextureIndexEntry* */
+    eStreamingEntry* TextureStreamEntryTable; /* //eStreamingEntry* */
+};
+struct TexturePack : bTNode<TexturePack> {
+    //struct bTNode<TexturePack> __inherit_0; /* //bTNode<TexturePack> */
+    bTList<TextureInfo> mTextureInfos; /* //bTList<TextureInfo> */
+    MOD_const__T_RCHAR* Name; /* //MOD_const__T_RCHAR* */
+    MOD_const__T_RCHAR* Filename; /* //MOD_const__T_RCHAR* */
+    int NameHash; /* //T_UINT4 */
+    TexturePackHeader* pPackHeader; /* //TexturePackHeader* */
+    int NumTextures; /* //T_INT4 */
+    int TextureDataSize; /* //T_INT4 */
+    bList eTextureList; /* //bTList<eTexture> */
+};
+
+struct TextureInfoPlatInterface {
+    void* PlatInfo; /* //TextureInfoPlatInfo* */
+};
+struct TextureInfo : TextureInfoPlatInterface, bTNode<TextureInfo> {
+    //struct TextureInfoPlatInterface __inherit_0; /* //TextureInfoPlatInterface */
+    //struct bTNode<TextureInfo> __inherit_4; /* //bTNode<TextureInfo> */
+    int NameHash; /* //T_UINT4 */
+    int ClassNameHash; /* //T_UINT4 */
+    int ImagePlacement; /* //T_INT4 */
+    int PalettePlacement; /* //T_INT4 */
+    int ImageSize; /* //T_INT4 */
+    int PaletteSize; /* //T_INT4 */
+    int BaseImageSize; /* //T_INT4 */
+    short Width; /* //T_SHORT */
+    short Height; /* //T_SHORT */
+    byte ShiftWidth; /* //T_CHAR */
+    byte ShiftHeight; /* //T_CHAR */
+    byte ImageCompressionType; /* //T_UCHAR */
+    byte PaletteCompressionType; /* //T_UCHAR */
+    short NumPaletteEntries; /* //T_SHORT */
+    byte NumMipMapLevels; /* //T_CHAR */
+    byte TilableUV; /* //T_CHAR */
+    byte BiasLevel; /* //T_CHAR */
+    byte RenderingOrder; /* //T_CHAR */
+    byte ScrollType; /* //T_CHAR */
+    byte UsedFlag; /* //T_CHAR */
+    byte ApplyAlphaSorting; /* //T_CHAR */
+    byte AlphaUsageType; /* //T_CHAR */
+    byte AlphaBlendType; /* //T_CHAR */
+    byte Flags; /* //T_CHAR */
+    byte MipmapBiasType; /* //T_CHAR */
+    byte Padding; /* //T_CHAR */
+    short ScrollTimeStep; /* //T_SHORT */
+    short ScrollSpeedS; /* //T_SHORT */
+    short ScrollSpeedT; /* //T_SHORT */
+    short OffsetS; /* //T_SHORT */
+    short OffsetT; /* //T_SHORT */
+    short ScaleS; /* //T_SHORT */
+    short ScaleT; /* //T_SHORT */
+    TexturePack* pTexturePack; /* //TexturePack* */
+    int ImageData; /* //T_32PVOID */
+    int PaletteData; /* //T_32PVOID */
+    byte DebugNameSize; /* //T_CHAR */
+    byte DebugName[35]; /* // */
+};
+struct ResourceFile {
+    bTNode<ResourceFile> __inherit_0; /* //bTNode<ResourceFile> */
+    byte mEnableFreeMemory; /* //T_BOOL08 */
+    enum ResourceFileType Type; /* //ResourceFileType */
+    int Flags; /* //T_INT4 */
+    int FileOffset; /* //T_INT4 */
+    int FileSize; /* //T_INT4 */
+    MOD_const__T_RCHAR* Filename; /* //MOD_const__T_RCHAR* */
+    MOD_const__T_RCHAR* HotFilename; /* //MOD_const__T_RCHAR* */
+    MOD_const__T_RCHAR* AllocationName; /* //MOD_const__T_RCHAR* */
+    int AllocationParams; /* //T_INT4 */
+    int AllocationCategoryID; /* //T_INT4 */
+    int FileTransfersInProgress; /* //T_INT4 */
+    int CleanupCompleted; /* //T_INT4 */
+    int LoadingFinishedFlag; /* //T_INT4 */
+    pointer Callback; /* //null* */
+    int CallbackParam; /* //T_32PVOID */
+    bChunk* pFirstChunk; /* //bChunk* */
+    int SizeofChunks; /* //T_INT4 */
+    void* pLoadedHotFileEntries; /* //LoadedHotFileEntry* */
+    int NumLoadedHotFileEntries; /* //T_INT4 */
+    int HotFileNumber; /* //T_INT4 */
+};
+
+struct LoadedTexturePack {
+    bTNode<LoadedTexturePack> __inherit_0; /* //bTNode<LoadedTexturePack> */
+    char* Filename; /* //MOD_const__T_RCHAR* */
+    short NumInstances; /* //T_SHORT */
+    byte LoadState; /* //T_RCHAR */
+    byte Pad0; /* //T_RCHAR */
+    int MaxHeaderSize; /* //T_INT4 */
+    eStreamingPack* pStreamingPack; /* //eStreamingPack* */
+};
+
+struct LoadedSkinLayer : bTNode<LoadedSkinLayer> {
+    //struct bTNode<LoadedSkinLayer> __inherit_0; /* //bTNode<LoadedSkinLayer> */
+    int NameHash; /* //T_UINT4 */
+    short NumInstances; /* //T_SHORT */
+    byte LoadState; /* //T_RCHAR */
+    byte pad0; /* //T_RCHAR */
+};
+struct LoadedVinylLayer : bTNode<LoadedVinylLayer> {
+    //struct bTNode<LoadedVinylLayer> __inherit_0; /* //bTNode<LoadedVinylLayer> */
+    int NameHash; /* //T_UINT4 */
+    ResourceFile* VinylFile; /* //ResourceFile* */
+    short NumInstances; /* //T_SHORT */
+    byte LoadState; /* //T_RCHAR */
+    byte pad0; /* //T_RCHAR */
+};
+
+struct LoadedSkin {
+    bTNode<LoadedSkin> __inherit_0; /* //bTNode<LoadedSkin> */
+    void* pRideInfo; /* //RideInfo* */
+    CarLoadState LoadStatePerm; /* //CarLoadState */
+    CarLoadState LoadStateTemp; /* //CarLoadState */
+    CarLoadState LoadStateVinyls; /* //CarLoadState */
+    byte DoneComposite; /* //T_RCHAR */
+    byte DoneRasterize; /* //T_RCHAR */
+    int IsPlayerSkin; /* //T_INT4 */
+    int InFrontEnd; /* //T_INT4 */
+    LoadedTexturePack* pLoadedTexturesPack; /* //LoadedTexturePack* */
+    int NumLoadedSkinLayersPerm; /* //T_INT4 */
+    LoadedSkinLayer* LoadedSkinLayersPerm[101]; /* // */
+    int NumLoadedSkinLayersTemp; /* //T_INT4 */
+    LoadedSkinLayer* LoadedSkinLayersTemp[101]; /* // */
+    int NumLoadedVinylLayers; /* //T_INT4 */
+    LoadedVinylLayer* LoadedVinylLayers[200]; /* // */
+};
+struct UsedCarTextureInfo {
+    int TexturesToLoadPerm[101]; /* // */
+    int TexturesToLoadTemp[101]; /* // */
+    int NumTexturesToLoadPerm; /* //T_INT4 */
+    int NumTexturesToLoadTemp; /* //T_INT4 */
+    int MappedSkinHash; /* //T_UINT4 */
+    int MappedWheelHash[2]; /* // */
+    int MappedBadging; /* //T_UINT4 */
+    int MappedSpoilerHash; /* //T_UINT4 */
+    int MappedRoofScoopHash; /* //T_UINT4 */
+    int MappedLightHash[11]; /* // */
+    int MappedTireHash[2]; /* // */
+    int MappedRimHash; /* //T_UINT4 */
+    int MappedRimBlurHash; /* //T_UINT4 */
+    int MappedLicensePlateHash; /* //T_UINT4 */
+    int MappedRollCageHash; /* //T_UINT4 */
+    int ReplaceSkinHash; /* //T_UINT4 */
+    int ReplaceWheelHash[2]; /* // */
+    int ReplaceSpoilerHash; /* //T_UINT4 */
+    int ReplaceRoofScoopHash; /* //T_UINT4 */
+    int ReplaceRollCageHash; /* //T_UINT4 */
+    int ReplaceHeadlightHash[3]; /* // */
+    int ReplaceHeadlightGlassHash[3]; /* // */
+    int ReplaceBrakelightHash[3]; /* // */
+    int ReplaceBrakelightGlassHash[3]; /* // */
+    int ReplaceReverselightHash[3]; /* // */
+    int ShadowHash; /* //T_UINT4 */
+};
+
+
+
+
+enum eTrackPathZoneType {
+    TRACK_PATH_ZONE_RESET = 0,
+    TRACK_PATH_ZONE_RESET_TO_POINT = 1,
+    TRACK_PATH_ZONE_GUIDED_RESET = 2,
+    TRACK_PATH_ZONE_TUNNEL = 3,
+    TRACK_PATH_ZONE_OVERPASS = 4,
+    TRACK_PATH_ZONE_OVERPASS_SMALL = 5,
+    TRACK_PATH_ZONE_STREAMER_PREDICTION = 6,
+    TRACK_PATH_ZONE_GARAGE = 7,
+    TRACK_PATH_ZONE_HIDDEN = 8,
+    TRACK_PATH_ZONE_TRAFFIC_PATTERN = 9,
+    TRACK_PATH_ZONE_DYNAMIC = 10,
+    TRACK_PATH_ZONE_NEIGHBOURHOOD = 11,
+    TRACK_PATH_ZONE_JUMP_CAM = 12,
+    TRACK_PACH_ZONE_NO_COP_SPAWN = 13,
+    TRACK_PATH_ZONE_PURSUIT_START = 14,
+    TRACK_PATH_ZONE_HIGHWAY = 15,
+    TRACK_PATH_ZONE_CANYON_DROP = 16,
+    TRACK_PATH_ZONE_VERTIGO_CAMERA = 17,
+    TRACK_PATH_ZONE_CORNER_LINE_00 = 18,
+    TRACK_PATH_ZONE_CORNER_LINE_01 = 19,
+    TRACK_PATH_ZONE_CORNER_LINE_02 = 20,
+    TRACK_PATH_ZONE_CORNER_LINE_03 = 21,
+    TRACK_PATH_ZONE_CORNER_LINE_04 = 22,
+    TRACK_PATH_ZONE_CORNER_LINE_05 = 23,
+    TRACK_PATH_ZONE_CORNER_LINE_06 = 24,
+    TRACK_PATH_ZONE_CORNER_LINE_07 = 25,
+    TRACK_PATH_ZONE_CORNER_LINE_08 = 26,
+    TRACK_PATH_ZONE_CORNER_LINE_09 = 27,
+    TRACK_PATH_ZONE_CORNER_LINE_10 = 28,
+    TRACK_PATH_ZONE_CORNER_LINE_11 = 29,
+    TRACK_PATH_ZONE_CORNER_LINE_12 = 30,
+    TRACK_PATH_ZONE_CORNER_LINE_13 = 31,
+    TRACK_PATH_ZONE_CORNER_LINE_14 = 32,
+    TRACK_PATH_ZONE_CORNER_LINE_15 = 33,
+    TRACK_PATH_ZONE_CORNER_LINE_16 = 34,
+    TRACK_PATH_ZONE_CORNER_LINE_17 = 35,
+    TRACK_PATH_ZONE_CORNER_LINE_18 = 36,
+    TRACK_PATH_ZONE_CORNER_LINE_19 = 37,
+    TRACK_PATH_ZONE_CORNER_LINE_20 = 38,
+    TRACK_PATH_ZONE_CORNER_LINE_21 = 39,
+    TRACK_PATH_ZONE_CORNER_LINE_22 = 40,
+    TRACK_PATH_ZONE_CORNER_LINE_23 = 41,
+    TRACK_PATH_ZONE_CORNER_LINE_24 = 42,
+    TRACK_PATH_ZONE_CORNER_LINE_25 = 43,
+    TRACK_PATH_ZONE_CORNER_LINE_26 = 44,
+    TRACK_PATH_ZONE_CORNER_LINE_27 = 45,
+    TRACK_PATH_ZONE_CORNER_LINE_28 = 46,
+    TRACK_PATH_ZONE_CORNER_LINE_29 = 47,
+    TRACK_PATH_ZONE_WORLD_REVERB = 48,
+    TRACK_PATH_ZONE_PASPEAKER_REVERB = 49,
+    TRACK_PATH_ZONE_CITY_BOUNDARIES_00 = 50,
+    TRACK_PATH_ZONE_CITY_BOUNDARIES_01 = 51,
+    TRACK_PATH_ZONE_CITY_BOUNDARIES_02 = 52,
+    TRACK_PATH_ZONE_CITY_BOUNDARIES_03 = 53,
+    NUM_TRACK_PATH_ZONES = 54
+};
+struct TrackPathZone {
+    enum eTrackPathZoneType Type; /* //eTrackPathZoneType */
+    struct bVector2 Position; /* //bVector2 */
+    struct bVector2 Direction; /* //bVector2 */
+    float Elevation; /* //T_REAL32 */
+    byte ZoneSource; /* //T_CHAR */
+    byte CachedIndex; /* //T_CHAR */
+    short VisitInfo; /* //T_SHORT */
+    int pUserData; /* //T_32PVOID */
+    struct bVector2 BBoxMin; /* //bVector2 */
+    struct bVector2 BBoxMax; /* //bVector2 */
+    int Data[4]; /* // */
+    short NumPoints; /* //T_SHORT */
+    short MemoryImageSize; /* //T_SHORT */
+    struct bVector2 Points[64]; /* // */
+};
+
+
+
+
+typedef enum AptStringAlignment {
+    AptStringAlignment_Left = 0,
+    AptStringAlignment_Right = 1,
+    AptStringAlignment_Center = 2,
+    AptStringAlignment_None = 3,
+    AptStringAlignment_Justify = 4
+} AptStringAlignment;
+
+struct AptAllocateStringParameters {
+    char* szFontName; /* //MOD_const__T_RCHAR* */
+    float x0; /* //T_REAL32 */
+    float y0; /* //T_REAL32 */
+    float x1; /* //T_REAL32 */
+    float y1; /* //T_REAL32 */
+    enum AptStringAlignment eAlignment; /* //AptStringAlignment */
+    enum AptStringAlignment eBoxAlignment; /* //AptStringAlignment */
+    int bMultiline; /* //T_INT4 */
+    int bWordWrap; /* //T_INT4 */
+    int nColour; /* //T_UINT4 */
+    int nBackColor; /* //T_UINT4 */
+    int nBorderColor; /* //T_UINT4 */
+    int bBackground; /* //T_INT4 */
+    int bBorder; /* //T_INT4 */
+    float fFontHeight; /* //T_REAL32 */
+    int nLineOffset; /* //T_UINT4 */
+    int pnNumLines; /* //T_32PINT4 */
+    MOD_const__T_RCHAR* szString; /* //MOD_const__T_RCHAR* */
+    int eFlags; /* //T_UINT4 */
+    int nFontStyle; /* //T_UINT4 */
+    int nIndent; /* //T_INT4 */
+    int nLeftMargin; /* //T_INT4 */
+    int nRightMargin; /* //T_INT4 */
+    float fTextWidth; /* //T_REAL32 */
+    float fTextHeight; /* //T_REAL32 */
+    float fStrLen; /* //T_REAL32 */
+    int nMaxScroll; /* //T_UINT4 */
+    int pCurrString; /* //T_32PVOID */
+};
+
+struct tGlyph {
+    short mCode; /* //T_SHORT */
+    short mLeft; /* //T_SHORT */
+    short mTop; /* //T_SHORT */
+    short mRight; /* //T_SHORT */
+    short mBottom; /* //T_SHORT */
+    short mWidth; /* //T_SHORT */
+    short mHeight; /* //T_SHORT */
+    short mAdvance; /* //T_SHORT */
+    short mOffsetX; /* //T_SHORT */
+    short mOffsetY; /* //T_SHORT */
+};
+struct tFontHeader {
+    byte mId[4]; /* // */
+    int mVersion; /* //T_INT4 */
+    char mName[32]; /* // */
+    float mSize; /* //T_REAL32 */
+    int mAscent; /* //T_INT4 */
+    int mDescent; /* //T_INT4 */
+    int mLeading; /* //T_INT4 */
+    int mBaseline; /* //T_INT4 */
+    int mHeight; /* //T_INT4 */
+    short mGlyphCharOffset; /* //T_SHORT */
+    short mGlyphCharMax; /* //T_SHORT */
+    int mNumGlyphs; /* //T_UINT4 */
+};
+struct Font {
+    void* __vt;
+    rw::math::fpu::Vector2Template<float>* mScale; /* //rw::math::fpu::Vector2Template<float>* */
+    tFontHeader* mFontHeader; /* //tFontHeader* */
+    int mTranslatorTable; /* //T_32PINT4 */
+    tGlyph* mGlyphTable; /* //tGlyph* */
+    TextureInfo* mTextureInfo; /* //TextureInfo* */
+    int mViewportId; /* //T_UINT4 */
+    rw::RGBA mTextColour; /* //rw::RGBA */
+    rw::RGBA mOutlineColour; /* //rw::RGBA */
+    enum eJustification mJustification; /* //eJustification */
+    float mRotation; /* //T_REAL32 */
+};
+struct AptAuxFont : EA::aptaux::runtime::IFont {
+    //EA::aptaux::runtime::IFont __inherit_0; /* //EA::aptaux::runtime::IFont */
+    Font* mpFont; /* //Font* */
+};
+struct AptAuxFontFactory : EA::aptaux::runtime::IFontFactory {
+    //EA::aptaux::runtime::IFontFactory __inherit_0; /* //EA::aptaux::runtime::IFontFactory */
+    int mNumFonts; /* //T_INT4 */
+    AptAuxFont* mAptAuxFonts[16]; /* // */
+};
 
 
 

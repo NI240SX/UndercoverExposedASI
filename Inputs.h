@@ -107,6 +107,7 @@ namespace Inputs {
             */
         }
 
+#if !LITEVERSION
         if (isControlDown && isShiftDown && GetAsyncKeyState(VK_SPACE) && *(timer_world + 1) > debouncer) {
             TestsTimer++;
             debouncer = *(timer_world + 1) + 1000; //general time
@@ -118,6 +119,7 @@ namespace Inputs {
                 }
             }
         }
+#endif
 
         EnableInterrupts(); //call any potential other ASI hooked in the same place
     }

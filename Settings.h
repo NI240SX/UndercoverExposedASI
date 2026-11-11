@@ -22,6 +22,9 @@ namespace Settings {
     static bool FixTruckTrailers = true;
     static bool verbose = true;
     static bool KitRideHeight = false;
+    static bool UnrestrictCarTextures = true;
+	static bool FixExeFonts = true;
+	static bool ShowOnlineVinyls = true;
     static time_t lastGoodGlobalB = 1242129289;
 
     static int IndexBufferSize = 0x50000;
@@ -40,9 +43,11 @@ namespace Settings {
 
     static bool HeadlightTweaksEnabled = false;
     static bool AutomaticHeadlights = false;
+    static int AutoHeadlightsTunnel = 0;
     static int AutomaticHeadlightsField = 0x60;
     static float AutomaticHeadlightsThresold = 0.5;
     static bool ProjectionCutoff = true;
+    static int ProjectionTunnel = 0;
     static int ProjectionCutoffField = 0x60;
     static float ProjectionCutoffThresold = 0.5;
 
@@ -120,8 +125,8 @@ namespace Settings {
             int value = line.find("=") + 1;
             while (line.at(value) == ' ' || line.at(value) == '\t') value++;
             if (line.at(value) == '0' && line.at(value + 1) == 'x')
-                sscanf_s(line.substr(value, std::string::npos).c_str(), "%x", ret);
-            else sscanf_s(line.substr(value, std::string::npos).c_str(), "%d", ret);
+                sscanf_s(line.substr(value, std::string::npos).c_str(), "%llx", ret);
+            else sscanf_s(line.substr(value, std::string::npos).c_str(), "%llu", ret);
             //std::cout << setting << " = " << *ret << "\n";
         }
     }
@@ -299,6 +304,9 @@ CrashFixes = 1                          //fixes various crashes, some specific t
 IndexBufferSize = 0xA0000               //increases IndexBufferSize, vanilla = 0x50000
 CarsPoolSize = 0x8000000                //increases Cars pool size, vanilla = 0x4e20000
 FixTruckTrailers = 1                    //fixes tractor-trailer linking broken by Binary 2.8.3
+UnrestrictCarTextures = 1               //allows the game to load any car-specific texture (necessary in UCE 1.4.5+ for memory usage reasons)
+FixExeFonts = 1                         //fixes most broken fonts in the 1.21 cracked exe
+ShowOnlineVinyls = 1                    //restores online vinyls display
 LastGoodGlobalB = 1242129289
 
 [Features: Miscellaneous]
@@ -348,9 +356,11 @@ DayNightCycle = [ [sunny6_0,sunny4_22.5,sunny2_45,lessnukedsunny_90,wet_135,wet2
 [Features: Headlights]
 HeadlightTweaksEnabled = 0              //enables headlight projection and toggling emissive textures with headlights
 AutomaticHeadlights = 0                 //toggles headlights on when it's dark and off when not (headlights are always on when set to zero)
+AutoHeadlightsTunnel = 3                //toggles headlights from the Track Path Zones (0=off, 1=tunnels, 2=overpasses, 3=tunnels and overpasses)
 AutomaticHeadlightsField = 0x60         //brightness thresold field offset in current visual zone (0x60/64/68/6c = SunColourR/G/B/A, 0x70/74/78/7c = AmbientColourR/G/B/A)
 AutomaticHeadlightsThresold = 0.6       //brightness thresold value, each car will use a slightly different value near this
 ProjectionCutoff = 1                    //controls whether headlights projection is turned off when it's too bright regardless of headlights state
+ProjectionTunnel = 3                    //toggles projection from the Track Path Zones (0=off, 1=tunnels, 2=overpasses, 3=tunnels and overpasses)
 ProjectionCutoffField = 0x60            //brightness thresold field offset in current visual zone (0x60/64/68/6c = SunColourR/G/B/A, 0x70/74/78/7c = AmbientColourR/G/B/A)
 ProjectionCutoffThresold = 0.5          //brightness thresold value
 
@@ -397,6 +407,9 @@ AftermarketMenuOption = 0x5D, Trunk
                 getConfigSetting("GeomAllocBlockSize", line, &Settings::IndexBufferSize);
                 getConfigSetting("IndexBufferSize", line, &Settings::IndexBufferSize);
                 getConfigSetting("CarsPoolSize", line, &Settings::CarsPoolSize);
+                getConfigSetting("UnrestrictCarTextures", line, &UnrestrictCarTextures);
+				getConfigSetting("FixExeFonts", line, &FixExeFonts);
+				getConfigSetting("ShowOnlineVinyls", line, &ShowOnlineVinyls);
 
                 getConfigSetting("EnableKitRideHeight", line, &Settings::KitRideHeight);
                 getConfigSetting("KitRideHeightEnabled", line, &Settings::KitRideHeight);
@@ -410,9 +423,11 @@ AftermarketMenuOption = 0x5D, Trunk
 
                 getConfigSetting("HeadlightTweaksEnabled", line, &HeadlightTweaksEnabled);
                 getConfigSetting("AutomaticHeadlights", line, &AutomaticHeadlights);
+                getConfigSetting("AutoHeadlightsTunnel", line, &AutoHeadlightsTunnel);
                 getConfigSetting("AutomaticHeadlightsField", line, &AutomaticHeadlightsField);
                 getConfigSetting("AutomaticHeadlightsThresold", line, &AutomaticHeadlightsThresold);
                 getConfigSetting("ProjectionCutoff", line, &ProjectionCutoff);
+                getConfigSetting("ProjectionTunnel", line, &ProjectionTunnel);
                 getConfigSetting("ProjectionCutoffField", line, &ProjectionCutoffField);
                 getConfigSetting("ProjectionCutoffThresold", line, &ProjectionCutoffThresold);
 

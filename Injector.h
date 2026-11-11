@@ -61,8 +61,8 @@ namespace utils
 	 * @param  length:		the number of bytes to NOP
 	 */
 	void nop(std::uint32_t address, uint32_t length) {
-		for (int i = 0; i < length; i++) {
-			set<char>(address + i, 0x90);
+		for (uint32_t i = 0; i < length; i++) {
+			set<unsigned char>(address + i, 0x90);
 		}
 	}
 

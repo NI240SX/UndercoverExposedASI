@@ -12,6 +12,7 @@ DWORD CURRENT_GAME_VERSION;
 //useful shit
 auto getVltHash = (uint32_t(__cdecl*)(const char* toHash)) 0x0;
 auto getBinHash = (uint32_t(__cdecl*)(const char* toHash)) 0x0;
+auto getBinHash_concat = (uint32_t(__cdecl*)(const char* toHash, DWORD prevHash)) 0x0;
 auto MemoryAlloc = (DWORD(__cdecl*)(DWORD size, const char* name, DWORD baseAddress)) 0x0;
 auto getTexture = (char* (__cdecl*)(uint32_t textureHash, int param_2, int param_3)) 0x0;
 
@@ -77,12 +78,18 @@ auto FECustomizationRecord__DeleteVinylSlot = (void(__fastcall*)(DWORD, DWORD ed
 
 auto getLocalizedString = (char* (__cdecl*)(DWORD binHash)) 0x00575d60;
 
+//ExOpts
+auto Game_ForceAIControl = (void(__cdecl*)(int))0x00647840;
+auto Game_ClearAIControl = (void(__cdecl*)(int))0x006478b0;
+
+
 namespace MiscGameFuncs {
 	void Register() {
 		switch (CURRENT_GAME_VERSION) {
 		case UC_1_0:
             getVltHash = reinterpret_cast<decltype(getVltHash)>(0x00463a80);
             getBinHash = reinterpret_cast<decltype(getBinHash)>(0x004b3ed0);
+            getBinHash_concat = reinterpret_cast<decltype(getBinHash_concat)>(0x004b3f00);
             MemoryAlloc = (DWORD(__cdecl*)(DWORD size, const char* name, DWORD baseAddress)) 0x006a1d30;
             getTexture = (char* (__cdecl*)(uint32_t textureHash, int param_2, int param_3)) 0x0053cf30;
 
@@ -136,10 +143,15 @@ namespace MiscGameFuncs {
 
             timer_world = (int*)0x00da531c;
             FrameTime = (float*)0x00da52f0;
-			break;
+
+
+            Game_ForceAIControl = (void(*)(int))0x663220;
+            Game_ClearAIControl = (void(*)(int))0x663290;
+            break;
 		case UC_1_21:
             getVltHash = reinterpret_cast<decltype(getVltHash)>(0x0045cb10);
             getBinHash = reinterpret_cast<decltype(getBinHash)>(0x004aa050);
+            getBinHash_concat = reinterpret_cast<decltype(getBinHash_concat)>(0x004aa080);
             MemoryAlloc = (DWORD(__cdecl*)(DWORD size, const char* name, DWORD baseAddress)) 0x00686150;
             getTexture = (char* (__cdecl*)(uint32_t textureHash, int param_2, int param_3)) 0x005246d0;
 
@@ -193,7 +205,11 @@ namespace MiscGameFuncs {
 
             timer_world = (int*)0x012b6450;
             FrameTime = (float*)0x012b6030;
-			break;
+
+            
+            Game_ForceAIControl = (void(*)(int))0x00647840;
+            Game_ClearAIControl = (void(*)(int))0x006478b0;
+            break;
 		}
 
 
@@ -214,4 +230,7 @@ void AddFETreeDataNode(int ID, char* label, bNode& node) {
 }
 void AddFETreeDataNode(int ID, const char* label, bNode& node) {
     AddFETreeDataNode(ID, (char*)label, node);
+}
+void AddFETreeDataNode(int ID, DWORD languagehash, bNode& node) {
+    AddFETreeDataNode(ID, getLocalizedString(languagehash), node);
 }
