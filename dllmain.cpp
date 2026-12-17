@@ -91,7 +91,6 @@ int __cdecl return_zero() {
 }
 
 
-auto FETreeData__GetChildren = (void(__cdecl*)(DWORD, bNode*)) 0x0;
 bool isOnlinePauseAIControl = false;
 void __cdecl FETreeData__GetChildren_wrapper_onlinepause(DWORD menuid, bNode* children) {
     switch (CURRENT_GAME_VERSION) {
@@ -241,12 +240,12 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
             using namespace FEAftermarketMenu;
             switch (entry) {
             case UC_1_0: //UC 1.0
-                StandardSelectablePart__GetPartsList_005d1b00 = reinterpret_cast<decltype(StandardSelectablePart__GetPartsList_005d1b00)>(0x005eb120);
-                AutosculptSelectablePart__GetPartsList_005d40e0 = reinterpret_cast<decltype(AutosculptSelectablePart__GetPartsList_005d40e0)>(0x005ed530);
+                StandardSelectablePart__GetPartsList = reinterpret_cast<decltype(StandardSelectablePart__GetPartsList)>(0x005eb120);
+                AutosculptSelectablePart__GetPartsList = reinterpret_cast<decltype(AutosculptSelectablePart__GetPartsList)>(0x005ed530);
                 break;
             case UC_1_21: //UC 1.0.1.18
-                StandardSelectablePart__GetPartsList_005d1b00 = reinterpret_cast<decltype(StandardSelectablePart__GetPartsList_005d1b00)>(0x005d1b00);
-                AutosculptSelectablePart__GetPartsList_005d40e0 = reinterpret_cast<decltype(AutosculptSelectablePart__GetPartsList_005d40e0)>(0x005d40e0);
+                StandardSelectablePart__GetPartsList = reinterpret_cast<decltype(StandardSelectablePart__GetPartsList)>(0x005d1b00);
+                AutosculptSelectablePart__GetPartsList = reinterpret_cast<decltype(AutosculptSelectablePart__GetPartsList)>(0x005d40e0);
                 break;
             }
         }
@@ -375,32 +374,52 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
         //GUI init
         if (Settings::EnableOverlay) {
             using namespace Overlay;
-            switch (entry) {
-            case UC_1_0:
-                utils::call(0x007564c5, imgui_init);
-                //beginSceneHookDest = utils::set(0x007b2fe8, beginSceneHook);
-                endSceneHookDest = utils::set(0x007b3261, endSceneHook);
-                WndProcHookDest = utils::set(0x0075630b, WndProcHook);
-                D3DResetHookDest = utils::call(0x00755ff0, D3DResetHook);
 
-                DirectInput8CreateDest = utils::set(0x00bd605c, DirectInput8CreateHook); //ImGUI input
-
-                //hwnd = *(void**)0x00df1df8;
-                //g_pd3dDevice = *(IDirect3DDevice9**)0x00ea0110;
-                break;
-            case UC_1_21:
-                utils::call(0x0072e825, imgui_init);
-                //beginSceneHookDest = utils::set(0x007863bd, beginSceneHook);
-                endSceneHookDest = utils::set(0x00786624, endSceneHook);
-                WndProcHookDest = utils::set(0x0072e66b, WndProcHook);
-                D3DResetHookDest = utils::call(0x0072e360, D3DResetHook);
-
-                DirectInput8CreateDest = utils::set(0x00b6105c, DirectInput8CreateHook); //ImGUI input
-
-                //hwnd = *(void**)0x01304e98;
-                //g_pd3dDevice = *(IDirect3DDevice9**)0x013b3190;
-                break;
+            utils::callAfterFirst(imgui_init, 20, 0x8b, 0x0d, -1, -1, -1, -1, 0x51, 0x8b, 0x4a, 0x40, 0xe8, -1, -1, -1, -1, 0xb9, -1, -1, -1, -1);
+            { //functions are different for EndSceneHook, try to scan for 1.18
+                auto endScHk = utils::scan(19, 0xc7, 0x84, 0x24, 0x10, 0x08, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff, 0xe8, -1, -1, -1, -1, 0x6a, 0x08, 0x68);
+                if (endScHk) endSceneHookDest = utils::set(endScHk+19, endSceneHook);
+                //fallback scan for 1.0... hopefully 1.17 and other exes will fall on one case or the other
+                else endSceneHookDest = utils::setAfterFirst(endSceneHook, 18, 0xff, 0xff, 0xff, 0xff, 0xe8, -1, -1, -1, -1, 0x33, 0xc0, 0x6a, 0x08, 0x89, 0x44, 0x24, 0x24, 0x68);
             }
+            WndProcHookDest = utils::setAfterFirst(WndProcHook, 15, 0x00, 0x00, 0x00, 0xc7, 0x44, 0x24, 0x34, 0x40, 0x00, 0x00, 0x00, 0xc7, 0x44, 0x24, 0x38);
+            D3DResetHookDest = utils::callAfterFirst(D3DResetHook, 16, 0x6a, 0x00, 0x50, 0xff, 0x15, -1, -1, -1, -1, 0x8b, 0x56, 0x54, 0x8b, 0x4e, 0x14, 0x52);
+            { //yeah i cba to reverse the imports, howd you have guessed that
+                DWORD di8CreateRelAddr = utils::scan(14, 0x68, 0x00, 0x08, 0x00, 0x00, 0x57, 0xff, 0x15, -1, -1, -1, -1, 0x50, 0xe8) + 14;
+                DWORD di8CreateRel = utils::get<DWORD>(di8CreateRelAddr);
+                DirectInput8CreateDest = utils::set(utils::get<DWORD>(di8CreateRel + di8CreateRelAddr + 4 + 2), DirectInput8CreateHook); //not a regular jmp!
+                //printf("di8CreateRelAddr %08X\n", di8CreateRelAddr);
+                //printf("di8CreateRel %08X\n", di8CreateRel);
+                //printf("total address %08X\n", di8CreateRel + di8CreateRelAddr + 4);
+                //printf("DirectInput8CreateDest %08X\n", DirectInput8CreateDest);
+            }
+
+            //switch (entry) {
+            //case UC_1_0:
+            //    utils::call(0x007564c5, imgui_init);
+            //    //beginSceneHookDest = utils::set(0x007b2fe8, beginSceneHook);
+            //    endSceneHookDest = utils::set(0x007b3261, endSceneHook);
+            //    WndProcHookDest = utils::set(0x0075630b, WndProcHook);
+            //    D3DResetHookDest = utils::call(0x00755ff0, D3DResetHook);
+            //    //
+            //    DirectInput8CreateDest = utils::set(0x00bd605c, DirectInput8CreateHook); //ImGUI input
+            //    //
+            //    //hwnd = *(void**)0x00df1df8;
+            //    //g_pd3dDevice = *(IDirect3DDevice9**)0x00ea0110;
+            //    break;
+            //case UC_1_21:
+            //    utils::call(0x0072e825, imgui_init);
+            //    //beginSceneHookDest = utils::set(0x007863bd, beginSceneHook);
+            //    endSceneHookDest = utils::set(0x00786624, endSceneHook);
+            //    WndProcHookDest = utils::set(0x0072e66b, WndProcHook);
+            //    D3DResetHookDest = utils::call(0x0072e360, D3DResetHook);
+            //    //
+            //    DirectInput8CreateDest = utils::set(0x00b6105c, DirectInput8CreateHook); //ImGUI input
+            //    //
+            //    //hwnd = *(void**)0x01304e98;
+            //    //g_pd3dDevice = *(IDirect3DDevice9**)0x013b3190;
+            //    break;
+            //}
         }
 
         //misc crash fixes
@@ -1015,12 +1034,13 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
         if (carsModuleInstalled && Settings::ExtendAftermarketMenu) switch (entry) {
             using namespace FEAftermarketMenu;
         case UC_1_0: //UC 1.0
+			utils::nop(0x005ed74c, 19); //allow for parts without an eSolid entry in AutosculptSelectablePart::GetPartsList - load everything according to attrib
             utils::call(0x005a99d1, LoadAftermarketMenu);
 
             utils::call(0x005676a5, GetCurrentSlotID);
             utils::call(0x00581545, GetCurrentSlotID);
 
-            utils::call(0x0059f053, getPartsList);
+            utils::call(0x0059f053, LoadParts);
 
             utils::call(0x005e95cf, getAutosculptZone); //crash fix
             utils::call(0x005ea07d, getAutosculptZone);
@@ -1045,12 +1065,13 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
             }
             break;
         case UC_1_21: //UC 1.0.1.18
+            utils::nop(0x005d42fc, 19); //allow for parts without an eSolid entry in AutosculptSelectablePart::GetPartsList - load everything according to attrib
             utils::call(0x00595021, LoadAftermarketMenu);
 
             utils::call(0x0054e4a5, GetCurrentSlotID);
             utils::call(0x00567c35, GetCurrentSlotID);
 
-            utils::call(0x00588fc3, getPartsList);
+            utils::call(0x00588fc3, LoadParts);
 
             utils::call(0x005cfc9f, getAutosculptZone); //crash fix
             utils::call(0x005d074d, getAutosculptZone);
@@ -1303,7 +1324,7 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
         if (Settings::UnrestrictCarTextures) UnrestrictedCarTextures::Inject();
 
         if (Settings::FixExeFonts && CURRENT_GAME_VERSION == UC_1_21) {
-            utils::set<UINT>(0x007201f1, 0x00000000); //force language to english ?
+//            utils::set<UINT>(0x007201f1, 0x00000000); //force language to english ? //NO, BREAKS ATTRIB (and doesnt do shit for fonts so no need to change stuff lol)
             utils::set(0x00bbbbe0, AptAuxFontFactory__GetFont); //use function from 1.0 instead of whatever the hell is in the exe
         }
 
@@ -1311,14 +1332,14 @@ BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReser
             case UC_1_21:
                 utils::call(0x0084477b, 0x004042c0); //spoof GIMessageAdapter::IsOnlineIntended calls in CarSkinManager::Initialize
                 utils::call(0x00844940, 0x004042c0);
-                FETreeData__GetChildren = utils::call(0x00583aa7, FETreeData__GetChildren_wrapper_onlinepause);
+                utils::call(0x00583aa7, FETreeData__GetChildren_wrapper_onlinepause);
 				//FEPauseStateManager__HandleExitComplete = utils::set(0x00b79dcc, FEPauseStateManager__HandleExitComplete_wrapper); //disable ai control when leaving menu
 				//onlineCheck = utils::call(0x0058e274, onlineCheck_wrapper); //disable ai control when going back to career in HandleOptionSelected
                 break;
 			case UC_1_0:
                 utils::call(0x00873f38, 0x007c9730); //spoof GIMessageAdapter::IsOnlineIntended calls in CarSkinManager::Initialize
                 utils::call(0x008740fd, 0x007c9730);
-                FETreeData__GetChildren = utils::call(0x00598123, FETreeData__GetChildren_wrapper_onlinepause);
+                utils::call(0x00598123, FETreeData__GetChildren_wrapper_onlinepause);
                 //FEPauseStateManager__HandleExitComplete = utils::set(0x00bef134, FEPauseStateManager__HandleExitComplete_wrapper); //disable ai control when leaving menu
                 //onlineCheck = utils::call(0x005b0784, onlineCheck_wrapper); //disable ai control when going back to career in HandleOptionSelected
                 break;

@@ -1045,7 +1045,6 @@ namespace ucetesting {
     auto VehicleCustomizations__WriteTo = (void(__fastcall*)(void* VehicleCustomizations, DWORD edx, void* RideInfo)) 0x008560d0;
     auto FECarHeaven_GetRideInfo = (void* (__fastcall*)(DWORD FECarHeaven)) 0x005cf280;
     auto FECarHeaven__SetRideInfo = (void(__fastcall*)(DWORD FECarHeaven, DWORD edx, void* RideInfo)) 0x005cf0a0;
-    auto GetCarTypeInfoFromHash = (void* (__cdecl*)(DWORD))0x00817940;
     auto RideInfo__Init = (void* (__fastcall*)(void* RideInfo, DWORD edx, int CarType, DWORD CarRenderUsage, DWORD param_3, DWORD param_4, int param_5, int param_6)) 0x00851b60;
     DWORD VinylSystem__VinylManager = 0x01270694;
 
@@ -1090,7 +1089,7 @@ namespace ucetesting {
 
         {
             char CarType[64];
-            snprintf(CarType, sizeof(CarType), "%s", GetCarTypeInfoFromHash(*(int*)(VehicleCustomizations + 0x9d0)));
+            snprintf(CarType, sizeof(CarType), "%s", GetCarTypeInfoFromHash(*(int*)(VehicleCustomizations + 0x9d0))->CarTypeName);
             //snprintf(CarType, sizeof(CarType), "%s", GetCarTypeInfoFromHash(*(int*)(RideInfo + 0x0)));
             for (int i = 0; i < sizeof(CarType); i++) {
                 CarType[i] = std::tolower(CarType[i]);
@@ -1306,8 +1305,7 @@ namespace ucetesting {
 
     namespace DebugCarTestHelpers {
 
-        auto FETreeData__GetChildren = (void (__cdecl*)(DWORD, bNode*)) 0x0;
-        void __cdecl FETreeData__GetChildren_wrapper(DWORD menuid, bNode* children) {
+        void __cdecl FETreeData__GetChildren_wrapper_DebugCarTest(DWORD menuid, bNode* children) {
             FETreeData__GetChildren(menuid, children);
             AddFETreeDataNode(0x99, 0x76b8d537, *children);
         }
@@ -1352,7 +1350,7 @@ namespace ucetesting {
             switch (CURRENT_GAME_VERSION) {
                 case UC_1_21:
                     //debug car test
-                    FETreeData__GetChildren = utils::call(0x00583aa7, FETreeData__GetChildren_wrapper);
+                    utils::call(0x00583aa7, FETreeData__GetChildren_wrapper_DebugCarTest);
 
                     //menu
 					utils::jump(0x0058e673, FEPause_HandleOptSel_Detour);
@@ -1369,9 +1367,73 @@ namespace ucetesting {
         //char* debugCarName = NULL;
         //char* debugPresetName = NULL;
 
+        auto _IList_Find = (void* (__fastcall*)(DWORD list, DWORD edx, DWORD func))0x004a0170;
+        auto ListableSet_IVehicle_Next = (void* (__fastcall*)(void* list, DWORD edx, DWORD func))0x00453f00;
+
         void ImGuiFrame()
         {
             
+            if (CURRENT_GAME_VERSION == UC_1_21) {
+                if (ImGui::Begin("vehicle cheats/stuff")) {
+                    ImGui::Text("VERY UNSTABLE !!! Reduce to disable");
+                    DWORD* hasVehicles = (DWORD*)0x012fa3ec;
+                    DWORD** IVehicleList = (DWORD**)0x012fa3e4;
+                    if (*hasVehicles) {
+                        void* IVehicle = (void*)**IVehicleList;
+
+                        while (IVehicle) {
+                            void* IAttachmentSystem = _IList_Find(((DWORD*)IVehicle)[1], 0, 0x00450420); //IAttachmentSystem::_IIDName
+                            DWORD PVehicle = (DWORD)IVehicle - 0xB8;
+                            Attrib::Gen::pvehicle* attributes = (Attrib::Gen::pvehicle*)(PVehicle + 0xd0);
+                            auto IVeh_vt = *(IVehicle::vftable**)IVehicle;
+                            auto IAtt_vt = *(IAttachmentSystem::vftable**)IAttachmentSystem;
+
+                            ImGui::PushID(PVehicle);
+                            if (ImGui::TreeNodeEx((char*)attributes->mLayoutPtr->CollectionName)) {
+                                ImGui::Text("Off-Screen Time: %f", IVeh_vt->GetOffscreenTime(IVehicle));
+                                ImGui::Text("On-Screen Time: %f", IVeh_vt->GetOnScreenTime(IVehicle));
+                                byte forceStop = IVeh_vt->GetForceStop(IVehicle);
+                                if (ImGui::InputScalar("Force Stop", ImGuiDataType_U8, &forceStop)) {
+                                    if (forceStop) IVeh_vt->ForceStopOn(IVehicle, 0, forceStop);
+                                    else IVeh_vt->ForceStopOff(IVehicle, 0, forceStop);
+                                }
+                                float speed = IVeh_vt->GetSpeed(IVehicle);
+                                if (ImGui::InputFloat("Speed", &speed)) IVeh_vt->SetSpeed(IVehicle, 0, speed);
+                                bool animating = IVeh_vt->IsAnimating(IVehicle);
+                                if (ImGui::Checkbox("Animating", &animating)) IVeh_vt->SetAnimating(IVehicle, 0, animating);
+                                {
+                                    static char cbuf[128];
+                                    ImGui::InputText("##flashheadlightscollectionkey", cbuf, sizeof(cbuf));
+                                    if (ImGui::Button("Flash Headlights")) IVeh_vt->FlashHeadlights(IVehicle, 0, getVltHashTextOrHex(cbuf));
+                                }
+
+                                if (ImGui::TreeNodeEx("Doors", ImGuiTreeNodeFlags_DefaultOpen)) {
+                                    static float doors[4];
+                                    if (ImGui::SliderFloat("Door Left Opening Percent", &doors[0], 0.0f, 100.0f)) IAtt_vt->SetCarDoorOpenPercent(IAttachmentSystem, 0, 0, doors[0]);
+                                    if (ImGui::SliderFloat("Door Right Opening Percent", &doors[1], 0.0f, 100.0f)) IAtt_vt->SetCarDoorOpenPercent(IAttachmentSystem, 0, 1, doors[1]);
+                                    if (ImGui::SliderFloat("Door Rear Left Opening Percent", &doors[2], 0.0f, 100.0f)) IAtt_vt->SetCarDoorOpenPercent(IAttachmentSystem, 0, 2, doors[2]);
+                                    if (ImGui::SliderFloat("Door Rear Right Opening Percent", &doors[3], 0.0f, 100.0f)) IAtt_vt->SetCarDoorOpenPercent(IAttachmentSystem, 0, 3, doors[3]);
+
+                                    ImGui::TreePop();
+                                }
+
+
+
+
+
+                                ImGui::TreePop();
+                            }
+
+                            ImGui::PopID();
+
+                            IVehicle = ListableSet_IVehicle_Next(((DWORD*)IVehicle) + 2, 0, 0); //eVehicleList::VEHICLE_ALL
+                        }
+                    }
+                }
+
+                ImGui::End();
+            }
+
 
             //Autosculpt menu
 
@@ -1499,9 +1561,6 @@ namespace ucetesting {
         //    debugPresetName = NULL;
         //}
 
-
-
-
     }
 
     //todo ?
@@ -1624,7 +1683,7 @@ namespace ucetesting {
                 //new method like in visuals menu
 
                 bTList_destructor(&_this->mPartList.HeadNode);
-                FEAftermarketMenu::StandardSelectablePart__GetPartsList_005d1b00(CARSLOTID_DRIVETRAIN_PACKAGE, (DWORD)&_this->mPartList, 0, 0);
+                FEAftermarketMenu::StandardSelectablePart__GetPartsList(CARSLOTID_DRIVETRAIN_PACKAGE, &_this->mPartList.HeadNode, 0, 0);
                 _this->mCurrentUpgrade = FEPerformanceStateManager::UPGRADE_DRIVETRAIN;
                 FEPerformanceStateManager__updateRideInfo(_this);
 
@@ -1654,9 +1713,115 @@ namespace ucetesting {
 
         }
 
+
+        int __fastcall DetermineHudFeatures_spoof(DWORD, DWORD, DWORD) {
+            return kTachometer 
+                | kRVM //doesnt do anything
+                | kNitrous
+                | kSpeedbreakerMeter
+                | kRadarDetector
+                | kRaceOverMessage
+                | kGenericMessage
+                | kAutoSaveIcon
+                | kRaceInformation //time and % complete
+                | kPursuitInformation //busted/evade bar
+                | kDistanceInformation //highway battle thing
+                | kStylePoints
+                //| kCopsAndRobbers //crash
+                | kLeaderboard //nothing in freeroam
+                //| kMissionLeaderboard //crash
+                | kFadeToBlack
+                | kTimeExtension
+                | kWrongWay
+                | kMinimap
+                | kEventZone
+                | k321Go
+                | kSplitTime
+                | kHeatMeter
+                //| kDamageMeter //needs GMissionStatus
+                | kXPCelebrationFlasher
+                | kInfractions //property destroyed and such
+                | kCellphone
+                ;
+        }
     }
 
 
+    //TODO will maybe work better through autosculpt screen ?
+    namespace rideHeightDrop {
+
+        void __cdecl FETreeData__GetChildren_wrapper_RideHeight(DWORD menuid, bNode* children) {
+            FETreeData__GetChildren(menuid, children);
+            AddFETreeDataNode(0x99, "Ride Height Drop", *children); //0x99 is VisualExhaust so thats ok
+        }
+        
+        DWORD* FEOptionsScreen = (DWORD*)0;
+        auto FE__AptMenuTree__AddScreenLevel = (void (__fastcall*)(DWORD FEScreenManager, DWORD edx, DWORD)) 0;
+        void __fastcall ShowRideHeightScreen(FEStateManager* _this) {
+            //Apt will automatically initialize the screen, that's nice
+
+            FE__AptMenuTree__AddScreenLevel(FEScreenManager__GetScreen(*FEScreenManager, 0, 0x28), 0, 0); //TreeMenu is 0x27 ??? what happened here
+            _this->__vt->Push(_this, 0, Options, 0, 0);
+
+        }
+
+        DWORD FECarsStateManager_HandleOptSel_detour_default, FECarsStateManager_HandleOptSel_detour_skip;
+        __declspec(naked) void FECarsStateManager_HandleOptSel_detour() {
+            __asm {
+
+                cmp eax, 0x99-140; //adjust to previous calculations
+                je newnode;
+
+                lea eax, [esp + 0x10];
+                push eax;
+                jmp FECarsStateManager_HandleOptSel_detour_default;
+
+            newnode:
+                mov ecx, esi;
+                call ShowRideHeightScreen;
+                jmp FECarsStateManager_HandleOptSel_detour_skip;
+            }
+        }
+
+        auto FE__FEOptionsScreen__CreateItem = (void(__fastcall*)(DWORD FEOptionsScreen, DWORD edx, DWORD widget_type, char** names, int num_options, int param_4, int selected)) 0;
+        DWORD* FECarsStateManager;
+        void FEOptionsScreen_Extension() {
+            if (*FECarsStateManager) {
+                FE__FEOptionsScreen__CreateItem(*FEOptionsScreen, 0, 1, (char**) &"Ride Height Drop", 100, 2, 0);
+                *(DWORD*)(*FEOptionsScreen + 0x84) = 0; //mSelection
+                *(DWORD*)(*FEOptionsScreen + 0x88) = 0; //mTempSelection
+            }
+        }
+
+        DWORD sMethod_GetData_return;
+        __declspec(naked) void sMethod_GetData_detour() {
+            __asm {
+                call FEOptionsScreen_Extension;
+
+                mov ECX, dword ptr[ESP + 0x1bc];
+                jmp sMethod_GetData_return;
+            }
+        }
+
+        void Inject() {
+            switch (CURRENT_GAME_VERSION) {
+            case UC_1_21:
+                FE__AptMenuTree__AddScreenLevel = reinterpret_cast<decltype(FE__AptMenuTree__AddScreenLevel)>(0x00583140);
+                utils::call(0x00589acb, FETreeData__GetChildren_wrapper_RideHeight);
+                FECarsStateManager_HandleOptSel_detour_default = 0x00589aca;
+                FECarsStateManager_HandleOptSel_detour_skip = 0x00589ae1;
+                utils::jump(0x00589ac5, FECarsStateManager_HandleOptSel_detour);
+
+                FE__FEOptionsScreen__CreateItem = (void(__fastcall*)(DWORD FEOptionsScreen, DWORD edx, DWORD widget_type, char** names, int num_options, int param_4, int selected)) 0x005865f0;
+                FEOptionsScreen = (DWORD*)0x012aa190;
+                FECarsStateManager = (DWORD*)0x012ab19c;
+                sMethod_GetData_return = 0x005879f2;
+                utils::jump(0x005879eb, sMethod_GetData_detour);
+                break;
+            }
+        }
+
+    }
 
 
 
@@ -1776,7 +1941,7 @@ namespace ucetesting {
 
 
 		DebugCarTestHelpers::Inject();
-
+        //rideHeightDrop::Inject(); //TODO will maybe work better through autosculpt screen ?
 
         //loading screen quotes randomizer (BROKEN)
         switch (CURRENT_GAME_VERSION) {
@@ -2218,6 +2383,7 @@ namespace ucetesting {
             utils::nop(0x00a07176, 2);
 
 
+            //utils::call(0x005bd0e3, DetermineHudFeatures_spoof);
 
         }
         break;

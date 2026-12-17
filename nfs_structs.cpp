@@ -16,10 +16,10 @@ DWORD* (__fastcall* Attrib::Instance::GetRaceTracks)(Attrib::InstanceBase*, DWOR
 bool(__fastcall* Attrib::Instance::Contains)(Attrib::InstanceBase* this_, DWORD edx, DWORD key);
 
 void(__fastcall* Attrib::Gen::frontend::constructor)(Attrib::Gen::frontend* this_, DWORD unaff, Attrib::RefSpec*, DWORD);
-void(__fastcall* Attrib::Gen::pvehicle::constructor)(Attrib::Gen::pvehicle* this_, DWORD unaff, DWORD, DWORD);
-void(__fastcall* Attrib::Gen::zone_visual_style::constructor)(Attrib::Gen::zone_visual_style* this_, DWORD edx, DWORD node, DWORD stuff);
-void(__fastcall* Attrib::Gen::presetride::constructor)(Attrib::Gen::presetride* this_, DWORD unaff, DWORD, DWORD);
-void(__fastcall* Attrib::Gen::car_list::constructor)(Attrib::Gen::car_list* this_, DWORD unaff, DWORD, DWORD);
+void(__fastcall* Attrib::Gen::pvehicle::constructor)(Attrib::Gen::pvehicle* this_, DWORD unaff, DWORD key, DWORD);
+void(__fastcall* Attrib::Gen::zone_visual_style::constructor)(Attrib::Gen::zone_visual_style* this_, DWORD edx, DWORD key, DWORD stuff);
+void(__fastcall* Attrib::Gen::presetride::constructor)(Attrib::Gen::presetride* this_, DWORD unaff, DWORD key, DWORD);
+void(__fastcall* Attrib::Gen::car_list::constructor)(Attrib::Gen::car_list* this_, DWORD unaff, DWORD key, DWORD);
 
 Attrib::Attribute* (__fastcall* Attrib::Collection::Get)(Attrib::Collection* this_, DWORD edx, Attrib::Attribute* storage, Attrib::Instance* inst, DWORD key);
 int(__fastcall* Attrib::Collection::GetData)(Attrib::Collection* this_, DWORD edx, DWORD key, DWORD index); //actually void* but well

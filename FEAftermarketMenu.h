@@ -11,9 +11,8 @@ namespace FEAftermarketMenu {
     //auto FE__AptMenuTree__AddLevel = (void* (__fastcall*)(DWORD this_, DWORD unaff, bNode*, DWORD)) 0x005563c0;
     //auto bTList_destructor = (void(__fastcall*)(bNode * this_)) 0x00553aa0;
     //auto bList__traverse__getlength = (DWORD(__fastcall*)(bNode * this_, DWORD unaff, DWORD)) 0x004a76f0;
-
-    auto StandardSelectablePart__GetPartsList_005d1b00 = (void(__cdecl*)(DWORD, DWORD, DWORD, DWORD)) 0x005d1b00;
-    auto AutosculptSelectablePart__GetPartsList_005d40e0 = (void(__cdecl*)(DWORD, DWORD, DWORD, DWORD, DWORD, DWORD)) 0x005d40e0;
+    auto StandardSelectablePart__GetPartsList = (void(__cdecl*)(DWORD, bTNode<ISelectablePart> *, unsigned int, int)) 0x005d1b00;
+    auto AutosculptSelectablePart__GetPartsList = (void(__cdecl*)(DWORD, bTNode<ISelectablePart> *, unsigned int, int, bool, DWORD)) 0x005d40e0; //DWORD -> enum CAR_SLOT_ID
 
     //auto vltGet_car_004de2a0 = (void(__fastcall*)(DWORD * this_, DWORD unaff, DWORD carNameHash, DWORD)) 0x004de2a0;
     //auto lowercaseVltHash_0045d950 = (void(__cdecl*)(char* toHash)) 0x0045d950;
@@ -91,13 +90,13 @@ namespace FEAftermarketMenu {
         return *(DWORD*)(this_ + 0x58);
     }
 
-    DWORD __fastcall getPartsList(DWORD this_) {
+    DWORD __fastcall LoadParts(DWORD this_) {
 
         DWORD PartID = GetCurrentSlotID(this_);
         DWORD PartID2 = 0x73; //only works fine for wheels
         bool singlePart = true;
 
-        bNode* this_00 = (bNode*)(this_ + 0x50);
+        bTNode<ISelectablePart>* this_00 = (bTNode<ISelectablePart>*)(this_ + 0x50);
 
         bTList_destructor(this_00);
         *(DWORD*)(this_ + 0x5c) = 0;
@@ -111,14 +110,15 @@ namespace FEAftermarketMenu {
 
         if (*(DWORD*)(this_ + 0x58) == 0x99 //exhaust
             || (0x67 <= *(DWORD*)(this_ + 0x58) && *(DWORD*)(this_ + 0x58) < 0x73)) { //non body parts
-            StandardSelectablePart__GetPartsList_005d1b00(PartID, (int)this_00, 0, 0);
+            StandardSelectablePart__GetPartsList(PartID, this_00, 0, 0);
         }
         else {
             if (*(DWORD*)(this_ + 0x58) == 0x95) {
                 PartID2 = 0x60; //all wheels
                 singlePart = false;
             }
-            AutosculptSelectablePart__GetPartsList_005d40e0(PartID, (int)this_00, 0, 0, singlePart, PartID2);
+            // public: static void __cdecl AutosculptSelectablePart::GetPartsList(CAR_SLOT_ID, bTList<ISelectablePart> &,unsigned int,int,bool,CAR_SLOT_ID)
+            AutosculptSelectablePart__GetPartsList(PartID, this_00, 0, 0, singlePart, PartID2);
         }
 
         return bList__traverse__getlength(this_00, 0, 0x0);

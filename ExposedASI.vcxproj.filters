@@ -114,6 +114,9 @@
     <ClInclude Include="UnrestrictedCarTextures.h">
       <Filter>Fichiers d%27en-tête\Modules</Filter>
     </ClInclude>
+    <ClInclude Include="CarStableEditor.h">
+      <Filter>Fichiers d%27en-tête\Modules</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp">

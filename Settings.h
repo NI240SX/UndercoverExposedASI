@@ -22,7 +22,7 @@ namespace Settings {
     static bool FixTruckTrailers = true;
     static bool verbose = true;
     static bool KitRideHeight = false;
-    static bool UnrestrictCarTextures = true;
+    static bool UnrestrictCarTextures = false;
 	static bool FixExeFonts = true;
 	static bool ShowOnlineVinyls = true;
     static time_t lastGoodGlobalB = 1242129289;
@@ -66,6 +66,7 @@ namespace Settings {
     static bool EffectsEnhancements = false;
 
     static bool ReadCarListFromAttrib = false;
+    static bool MakeListFromPVehicle = false;
     static bool RemoveStockCarRecords = false;
     static bool Remove20CarLimit = false;
 
@@ -323,6 +324,7 @@ AllowPerformanceDowngrade = 1           //allows to select an upgrade lower than
 
 [Features: Car list]
 ReadCarListFromAttrib = 0               //forces the game to read the car list from Attrib data instead of the save, removing the need to make a new save for each new car
+MakeListFromPVehicle = 0                //reads available cars from pvehicle instead of car_list > fe_carlist - IMPORTANT: make sure to not have por_cay_s_09 and lam_rev_stk_09 end up in this list (remove nodes, clear MODEL in pvehicle, set PlayerUsable to false)
 RemoveStockCarRecords = 0               //removes stock cars from new saves when the above option is selected
 Remove20CarLimit = 0                    //removes the 20 car limit in Career and My Cars - the actual limit is 70 total!
 
@@ -456,6 +458,7 @@ AftermarketMenuOption = 0x5D, Trunk
                 getConfigSetting("ShowOverlayOnGameStart", line, &ShowOverlay);
 
                 getConfigSetting("ReadCarListFromAttrib", line, &ReadCarListFromAttrib);
+				getConfigSetting("MakeListFromPVehicle", line, &MakeListFromPVehicle);
                 getConfigSetting("RemoveStockCarRecords", line, &RemoveStockCarRecords);
                 getConfigSetting("Remove20CarLimit", line, &Remove20CarLimit);
 

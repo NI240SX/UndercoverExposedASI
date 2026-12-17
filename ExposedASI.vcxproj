@@ -158,6 +158,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="AttribEditor.h" />
+    <ClInclude Include="CarStableEditor.h" />
     <ClInclude Include="CrashFixes.h" />
     <ClInclude Include="DayNight.h" />
     <ClInclude Include="Effects.h" />

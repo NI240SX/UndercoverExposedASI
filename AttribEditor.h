@@ -182,7 +182,7 @@ namespace AttribEditor {
 
 
 
-    const char* GetCollectionName(DWORD classKey, DWORD collectionKey) {
+    const char* GetCollectionName(DWORD classKey, DWORD collectionKey, const char* defaultReturn = "(collection not found)") {
         if (AttribCollections[collectionKey] != NULL) {
             return AttribCollections[collectionKey];
         }
@@ -208,7 +208,7 @@ namespace AttribEditor {
 				//return buf;
     //        }
         }
-        else return "(collection not found)";
+        else return defaultReturn;
         return NULL;
     }
 
@@ -238,8 +238,7 @@ namespace AttribEditor {
         ImGui::PushID(1);
         ImGui::SetNextItemWidth(width / 3);
         if (ImGui::InputText("", classKeyBuf, sizeof(classKeyBuf), ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_EnterReturnsTrue)) {
-            if (classKeyBuf[0] == '0' && classKeyBuf[1] == 'x') *classKey = strtoul(classKeyBuf, NULL, 16);
-            else *classKey = getVltHash(classKeyBuf);
+            *classKey = getVltHashTextOrHex(classKeyBuf);
             *collectionPtr = (DWORD)Attrib::FindCollection(*classKey, *collectionKey, 0);
             WriteModscriptHeader(arrayIndex, arrayIndexBuf);
             modscript << classText << " " << classKeyBuf << "\n";
@@ -250,8 +249,7 @@ namespace AttribEditor {
         ImGui::SameLine();
         ImGui::SetNextItemWidth(width / 3);
         if (ImGui::InputText("", collectionKeyBuf, sizeof(collectionKeyBuf), ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_EnterReturnsTrue)) {
-            if (collectionKeyBuf[0] == '0' && collectionKeyBuf[1] == 'x') *collectionKey = strtoul(collectionKeyBuf, NULL, 16);
-            else *collectionKey = getVltHash(collectionKeyBuf);
+            *collectionKey = getVltHashTextOrHex(collectionKeyBuf);
             *collectionPtr = (DWORD)Attrib::FindCollection(*classKey, *collectionKey, 0);
             WriteModscriptHeader(arrayIndex, arrayIndexBuf);
             modscript << collectionText << " " << collectionKeyBuf << "\n";
@@ -335,8 +333,7 @@ namespace AttribEditor {
         }
         ImGui::SetNextItemWidth(2 * width / 5);
         if (ImGui::InputText("", stringBuf, 99, ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_EnterReturnsTrue)) {
-            if (stringBuf[0] == '0' && stringBuf[1] == 'x') *(int*)data = strtoul(stringBuf, NULL, 16);
-            else *(int*)data = getBinHash(stringBuf);
+            *(int*)data = getBinHashTextOrHex(stringBuf);
             if (doVltScript) {
                 WriteModscriptHeader(arrayIndex, arrayIndexBuf);
                 if (dataFieldName != NULL) modscript << dataFieldName << " ";
@@ -1100,8 +1097,7 @@ namespace AttribEditor {
             float width = ImGui::CalcItemWidth();
             ImGui::SetNextItemWidth(2* width / 3);
             if (ImGui::InputText("", stringBuf, sizeof(stringBuf), ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_EnterReturnsTrue)) {
-                if (stringBuf[0] == '0' && stringBuf[1] == 'x') *(DWORD*)data = strtoul(stringBuf, NULL, 16);
-                else *(DWORD*)data = getVltHash(stringBuf);
+                *(DWORD*)data = getVltHashTextOrHex(stringBuf);
                 
                 auto arr = new char[strlen(stringBuf) + 1];
                 strncpy_s(arr, strlen(stringBuf) + 1, stringBuf, sizeof(stringBuf));
@@ -1815,8 +1811,7 @@ namespace AttribEditor {
             ImGui::PushID(1);
             ImGui::SetNextItemWidth(width / 3);
             if (ImGui::InputText("", classKeyBuf, sizeof(classKeyBuf), ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_EnterReturnsTrue)) {
-                if (classKeyBuf[0] == '0' && classKeyBuf[1] == 'x') *classKey = strtoul(classKeyBuf, NULL, 16);
-                else *classKey = getVltHash(classKeyBuf);
+                *classKey = getVltHashTextOrHex(classKeyBuf);
                 WriteModscriptHeader(arrayIndex, arrayIndexBuf);
                 modscript << "ClassKey" << " " << classKeyBuf << "\n";
             }
@@ -1826,8 +1821,7 @@ namespace AttribEditor {
             ImGui::SameLine();
             ImGui::SetNextItemWidth(width / 3);
             if (ImGui::InputText("", collectionKeyBuf, sizeof(collectionKeyBuf), ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_EnterReturnsTrue)) {
-                if (collectionKeyBuf[0] == '0' && collectionKeyBuf[1] == 'x') *definitionKey = strtoul(collectionKeyBuf, NULL, 16);
-                else *definitionKey = getVltHash(collectionKeyBuf);
+                *definitionKey = getVltHashTextOrHex(collectionKeyBuf);
                 WriteModscriptHeader(arrayIndex, arrayIndexBuf);
                 modscript << "DefinitionKey" << " " << collectionKeyBuf << "\n";
             }
@@ -1938,8 +1932,7 @@ namespace AttribEditor {
             ImGui::PushID(1);
             ImGui::SetNextItemWidth(width / 3);
             if (ImGui::InputText("", classKeyBuf, sizeof(classKeyBuf), ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_EnterReturnsTrue)) {
-                if (classKeyBuf[0] == '0' && classKeyBuf[1] == 'x') *classKey = strtoul(classKeyBuf, NULL, 16);
-                else *classKey = getVltHash(classKeyBuf);
+                *classKey = getVltHashTextOrHex(classKeyBuf);
                 WriteModscriptHeader(arrayIndex, arrayIndexBuf);
                 modscript << "ClassKey" << " " << classKeyBuf << "\n";
             }
@@ -1949,8 +1942,7 @@ namespace AttribEditor {
             ImGui::SameLine();
             ImGui::SetNextItemWidth(width / 3);
             if (ImGui::InputText("", collectionKeyBuf, sizeof(collectionKeyBuf), ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_EnterReturnsTrue)) {
-                if (collectionKeyBuf[0] == '0' && collectionKeyBuf[1] == 'x') *definitionKey = strtoul(collectionKeyBuf, NULL, 16);
-                else *definitionKey = getVltHash(collectionKeyBuf);
+                *definitionKey = getVltHashTextOrHex(collectionKeyBuf);
                 WriteModscriptHeader(arrayIndex, arrayIndexBuf);
                 modscript << "DefinitionKey" << " " << collectionKeyBuf << "\n";
             }
@@ -2347,8 +2339,7 @@ namespace AttribEditor {
                 ImGui::SameLine(width / 3);
                 ImGui::SetNextItemWidth(width / 3);
                 if (ImGui::InputText("", collectionKeyBuf, sizeof(collectionKeyBuf), ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_EnterReturnsTrue)) {
-                    if (collectionKeyBuf[0] == '0' && collectionKeyBuf[1] == 'x') *collectionKey = strtoul(collectionKeyBuf, NULL, 16);
-                    else *collectionKey = getVltHash(collectionKeyBuf);
+                    *collectionKey = getVltHashTextOrHex(collectionKeyBuf);
                     *collectionPtr = (DWORD)Attrib::FindCollection(getVltHash(RefSpecClassName), *collectionKey, 0);
                     WriteModscriptHeader(arrayIndex, arrayIndexBuf);
                     modscript << "Collection" << " " << collectionKeyBuf << "\n";
@@ -2890,14 +2881,12 @@ constexpr auto PrevNextStackSize = 32;
                     static DWORD classKey, collKey;
 
                     if (ImGui::InputText("ClassKey", gotoclassBuf, 64, ImGuiInputTextFlags_AutoSelectAll)) {
-                        if (gotoclassBuf[0] == '0' && gotoclassBuf[1] == 'x') classKey = strtoul(gotoclassBuf, NULL, 16);
-                        else classKey = getVltHash(gotoclassBuf);
+                        classKey = getVltHashTextOrHex(gotoclassBuf);
                         updatePrevNextStack(col);
                         col = Attrib::FindCollection(classKey, collKey, NULL);
                     }
                     if (ImGui::InputText("CollectionKey", gotocollBuf, 64, ImGuiInputTextFlags_AutoSelectAll)) {
-                        if (gotoclassBuf[0] == '0' && gotoclassBuf[1] == 'x') collKey = strtoul(gotocollBuf, NULL, 16);
-                        else collKey = getVltHash(gotocollBuf);
+                        collKey = getVltHashTextOrHex(gotocollBuf);
                         updatePrevNextStack(col);
                         col = Attrib::FindCollection(classKey, collKey, NULL);
                     }

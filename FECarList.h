@@ -31,7 +31,7 @@ namespace FECarList {
     FECarRecord* FECarRecordArray = NULL;
     int FECarRecordArraySize = 0;
 
-    bool doLoadCarsFromPVehicle = false; //TODO add in config + breaks on the Reventon and Cayman 09
+    //bool doLoadCarsFromPVehicle = false; //TODO add in config + breaks on the Reventon and Cayman 09
 
 constexpr auto MAX_CARS_IN_SAVEGAME = 330;
 constexpr auto fe_carlist = 0xCDCA884C;
@@ -45,7 +45,7 @@ constexpr auto PlayerUsable = 0xF099B6AC;
         param_1[3] = param_1[2]; //vector stuff
 
 
-        if (doLoadCarsFromPVehicle) {
+        if (Settings::MakeListFromPVehicle) {
             Attrib::Class* clazz = Attrib::Database::GetClass(*Attrib::DatabasePrivate, 0, getVltHash("pvehicle"));
 
             int NumValidPVehicles = -1;
@@ -69,14 +69,16 @@ constexpr auto PlayerUsable = 0xF099B6AC;
 
 
                         if (((pcVar1 != NULL)) && (((*pcVar1 != '\0' && (((byte)pvehicle.mFlags & 1) == 0))))) {
-                            NumValidPVehicles++;
                             auto PlayerUsable_00 = Attrib::Instance::GetAttributePointer((Attrib::Instance*)&pvehicle, 0, PlayerUsable, 0);
                             if (PlayerUsable_00 != NULL && !*IgnorePlayerUsable_012bb1d8) {
                                 if (!*(bool*)PlayerUsable_00) {
+                                    Attrib::Instance::destructor((Attrib::Instance*)&frontend);
+                                    Attrib::Instance::destructor((Attrib::Instance*)&pvehicle);
                                     continue;
                                 }
                             }
                             //cout << "player usable\n";
+                            NumValidPVehicles++;
 
                             auto frontendKey = Attrib::Instance::GetCollectionKey((Attrib::Instance*)&frontend);
                             auto pvehicleKey = Attrib::Instance::GetCollectionKey((Attrib::Instance*)&pvehicle);
@@ -171,7 +173,11 @@ constexpr auto PlayerUsable = 0xF099B6AC;
 
                     auto PlayerUsable_00 = Attrib::Instance::GetAttributePointer((Attrib::Instance*)&pvehicle, 0, PlayerUsable, 0);
                     if (PlayerUsable_00 != NULL && !*IgnorePlayerUsable_012bb1d8) {
-                        if (!*(bool*)PlayerUsable_00) continue;
+                        if (!*(bool*)PlayerUsable_00) {
+                            Attrib::Instance::destructor((Attrib::Instance*)&frontend);
+                            Attrib::Instance::destructor((Attrib::Instance*)&pvehicle);
+                            continue;
+                        }
                     }
                     //cout << "player usable\n";
 
@@ -250,7 +256,7 @@ constexpr auto PlayerUsable = 0xF099B6AC;
     }
 
     void fillInFECarRecords() {
-        if (doLoadCarsFromPVehicle) {
+        if (Settings::MakeListFromPVehicle) {
 
             Attrib::Class* clazz = Attrib::Database::GetClass(*Attrib::DatabasePrivate, 0, getVltHash("pvehicle"));
 
@@ -275,10 +281,10 @@ constexpr auto PlayerUsable = 0xF099B6AC;
                     if ((bVar2) && (frontend.mCollection != NULL)) {
                         //cout << "frontend exists: "<< (DWORD*)(frontend[0]) << " (key = " << (DWORD*)(*(DWORD*)(pvehicle[0] + 0x10)) << ")\n";
 
-                        //auto PlayerUsable_00 = Attrib::Instance::GetAttributePointer((Attrib::Instance*)&pvehicle, 0, PlayerUsable, 0);
-                        //if (PlayerUsable_00 != NULL && !*IgnorePlayerUsable_012bb1d8) {
-                        //    if (!*(bool*)PlayerUsable_00) continue;
-                        //}
+                        auto PlayerUsable_00 = Attrib::Instance::GetAttributePointer((Attrib::Instance*)&pvehicle, 0, PlayerUsable, 0);
+                        if (PlayerUsable_00 != NULL && !*IgnorePlayerUsable_012bb1d8) {
+                            if (!*(bool*)PlayerUsable_00) continue;
+                        }
                         //cout << "player usable\n";
 
                         if (((pcVar1 != NULL)) && (((*pcVar1 != '\0' && (((byte)pvehicle.mFlags & 1) == 0))))) {
@@ -288,30 +294,30 @@ constexpr auto PlayerUsable = 0xF099B6AC;
 
                             //cout << "pvehicle " << pvehicle.mLayoutPtr->CollectionName << "\n";
                             //cout << "frontend " << frontend.mLayoutPtr->CollectionName << "\n";
-                            FECarRecordArray[NumValidPVehicles].handle = MAX_CARS_IN_SAVEGAME + NumValidPVehicles;
-                            FECarRecordArray[NumValidPVehicles].frontend = frontendKey;
-                            FECarRecordArray[NumValidPVehicles].pvehicle = pvehicleKey;
-                            FECarRecordArray[NumValidPVehicles].preset = 0;
+                            FECarRecordArray[NumValidPVehicles].Handle = MAX_CARS_IN_SAVEGAME + NumValidPVehicles;
+                            FECarRecordArray[NumValidPVehicles].FEKey = frontendKey;
+                            FECarRecordArray[NumValidPVehicles].VehicleKey = pvehicleKey;
+                            FECarRecordArray[NumValidPVehicles].PresetKey = 0;
                             switch (frontend.mLayoutPtr->region) { //region | stock
                             case 0:
-                                FECarRecordArray[NumValidPVehicles].filterBits = 0x10000 | 1;
+                                FECarRecordArray[NumValidPVehicles].FilterBits = FE_CAR_FILTER_REGION_AMERICA | FE_CAR_FILTER_LIST_STOCK;
                                 break;
                             case 1:
-                                FECarRecordArray[NumValidPVehicles].filterBits = 0x20000 | 1;
+                                FECarRecordArray[NumValidPVehicles].FilterBits = FE_CAR_FILTER_REGION_EUROPE | FE_CAR_FILTER_LIST_STOCK;
                                 break;
                             case 2:
-                                FECarRecordArray[NumValidPVehicles].filterBits = 0x40000 | 1;
+                                FECarRecordArray[NumValidPVehicles].FilterBits = FE_CAR_FILTER_REGION_JAPAN | FE_CAR_FILTER_LIST_STOCK;
                                 break;
                             case 3:
-                                FECarRecordArray[NumValidPVehicles].filterBits = 0x80000 | 1;
+                                FECarRecordArray[NumValidPVehicles].FilterBits = FE_CAR_FILTER_REGION_DEBUG | FE_CAR_FILTER_LIST_STOCK;
                                 break;
                             default:
-                                FECarRecordArray[NumValidPVehicles].filterBits = 0 | 1;
+                                FECarRecordArray[NumValidPVehicles].FilterBits = 0 | FE_CAR_FILTER_LIST_STOCK;
                             }
-                            FECarRecordArray[NumValidPVehicles].customization = -1;
-                            FECarRecordArray[NumValidPVehicles].careerHandle = -1;
-                            FECarRecordArray[NumValidPVehicles].isPresetSkin = 0;
-                            FECarRecordArray[NumValidPVehicles].isPinkSlip = 0;
+                            FECarRecordArray[NumValidPVehicles].Customization = -1;
+                            FECarRecordArray[NumValidPVehicles].CareerHandle = -1;
+                            FECarRecordArray[NumValidPVehicles].IsPresetSkin = 0;
+                            FECarRecordArray[NumValidPVehicles].IsPinkSlip = 0;
                             NumValidPVehicles++;
                         }
                     }
@@ -321,6 +327,20 @@ constexpr auto PlayerUsable = 0xF099B6AC;
             }
 
             FECarRecordArraySize = NumValidPVehicles;
+
+
+            switch (CURRENT_GAME_VERSION) {
+            case UC_1_21:
+                utils::set(0x00516e69, FECarRecordArray); //replace array in GetCheapestStockCar, only ever used if the player has no pink slip cars and gets busted with all his cars (= impossible in uce)
+                utils::nop(0x00516e6d, 5);
+                utils::set(0x00516f40, FECarRecordArraySize);
+                break;
+            case UC_1_0:
+                utils::set(0x0052cb26, FECarRecordArray); //replace array in GetCheapestStockCar, only ever used if the player has no pink slip cars and gets busted with all his cars (= impossible in uce)
+                utils::nop(0x0052cb2a, 5);
+                utils::set(0x0052cbfc, FECarRecordArraySize);
+                break;
+            }
 
 
 
@@ -393,30 +413,30 @@ constexpr auto PlayerUsable = 0xF099B6AC;
                         //cout << "pvehicle " << pvehicle.mLayoutPtr->CollectionName << "\n";
                         //cout << "frontend " << frontend.mLayoutPtr->CollectionName << "\n";
 
-                        FECarRecordArray[i].handle = MAX_CARS_IN_SAVEGAME + i;
-                        FECarRecordArray[i].frontend = frontendKey;
-                        FECarRecordArray[i].pvehicle = pvehicleKey;
-                        FECarRecordArray[i].preset = 0;
+                        FECarRecordArray[i].Handle = MAX_CARS_IN_SAVEGAME + i;
+                        FECarRecordArray[i].FEKey = frontendKey;
+                        FECarRecordArray[i].VehicleKey = pvehicleKey;
+                        FECarRecordArray[i].PresetKey = 0;
                         switch (frontend.mLayoutPtr->region) { //region | stock
                         case 0:
-                            FECarRecordArray[i].filterBits = 0x10000 | 1;
+                            FECarRecordArray[i].FilterBits = FE_CAR_FILTER_REGION_AMERICA | FE_CAR_FILTER_LIST_STOCK;
                             break;
                         case 1:
-                            FECarRecordArray[i].filterBits = 0x20000 | 1;
+                            FECarRecordArray[i].FilterBits = FE_CAR_FILTER_REGION_EUROPE | FE_CAR_FILTER_LIST_STOCK;
                             break;
                         case 2:
-                            FECarRecordArray[i].filterBits = 0x40000 | 1;
+                            FECarRecordArray[i].FilterBits = FE_CAR_FILTER_REGION_JAPAN | FE_CAR_FILTER_LIST_STOCK;
                             break;
                         case 3:
-                            FECarRecordArray[i].filterBits = 0x80000 | 1;
+                            FECarRecordArray[i].FilterBits = FE_CAR_FILTER_REGION_DEBUG | FE_CAR_FILTER_LIST_STOCK;
                             break;
                         default:
-                            FECarRecordArray[i].filterBits = 0 | 1;
+                            FECarRecordArray[i].FilterBits = 0 | FE_CAR_FILTER_LIST_STOCK;
                         }
-                        FECarRecordArray[i].customization = -1;
-                        FECarRecordArray[i].careerHandle = -1;
-                        FECarRecordArray[i].isPresetSkin = 0;
-                        FECarRecordArray[i].isPinkSlip = 0;
+                        FECarRecordArray[i].Customization = -1;
+                        FECarRecordArray[i].CareerHandle = -1;
+                        FECarRecordArray[i].IsPresetSkin = 0;
+                        FECarRecordArray[i].IsPinkSlip = 0;
                     }
                 }
                 Attrib::Instance::destructor((Attrib::Instance*)&frontend);
@@ -433,11 +453,11 @@ constexpr auto PlayerUsable = 0xF099B6AC;
         if (FECarRecordArray == NULL) fillInFECarRecords();
         for (int i = 0; i < FECarRecordArraySize; i++) {
 #pragma warning (suppress: 6011)
-            if (FECarRecordArray[i].handle == handle) return &FECarRecordArray[i];
+            if (FECarRecordArray[i].Handle == handle) return &FECarRecordArray[i];
         }
         //printf("existing car record\n");
         for (int i = 0; i < MAX_CARS_IN_SAVEGAME; i++) {
-            if (FEPlayerCarDB[i].handle == handle) return &FEPlayerCarDB[i];
+            if (FEPlayerCarDB[i].Handle == handle) return &FEPlayerCarDB[i];
         }
         return NULL;
     }
@@ -470,10 +490,10 @@ constexpr auto PlayerUsable = 0xF099B6AC;
     FECarRecord* __fastcall GetCarRecordByFEKey(FECarRecord* FEPlayerCarDB, DWORD, int FEKey) {
         if (FECarRecordArray == NULL) fillInFECarRecords();
         for (int i = 0; i < FECarRecordArraySize; i++) {
-            if (FECarRecordArray[i].frontend == FEKey) return &FECarRecordArray[i];
+            if (FECarRecordArray[i].FEKey == FEKey) return &FECarRecordArray[i];
         }
         for (int i = 0; i < MAX_CARS_IN_SAVEGAME; i++) {
-            if (FEPlayerCarDB[i].frontend == FEKey) return &FEPlayerCarDB[i];
+            if (FEPlayerCarDB[i].FEKey == FEKey) return &FEPlayerCarDB[i];
         }
         return NULL;
     }
@@ -481,10 +501,10 @@ constexpr auto PlayerUsable = 0xF099B6AC;
     FECarRecord* __fastcall GetStockCarRecord(FECarRecord* FEPlayerCarDB, DWORD, int pvehicle) {
         if (FECarRecordArray == NULL) fillInFECarRecords();
         for (int i = 0; i < FECarRecordArraySize; i++) {
-            if (FECarRecordArray[i].pvehicle == pvehicle && !(((char)FECarRecordArray[i].filterBits) & 1)) return &FECarRecordArray[i];
+            if (FECarRecordArray[i].VehicleKey == pvehicle && !(((char)FECarRecordArray[i].FilterBits) & 1)) return &FECarRecordArray[i];
         }
         for (int i = 0; i < MAX_CARS_IN_SAVEGAME; i++) {
-            if (FEPlayerCarDB[i].pvehicle == pvehicle && !(((char)FEPlayerCarDB[i].filterBits) & 1)) return &FEPlayerCarDB[i];
+            if (FEPlayerCarDB[i].VehicleKey == pvehicle && !(((char)FEPlayerCarDB[i].FilterBits) & 1)) return &FEPlayerCarDB[i];
         }
         return NULL;
     }
@@ -503,20 +523,20 @@ constexpr auto PlayerUsable = 0xF099B6AC;
             FECarRecord* newCar = CreateNewCarRecord(FEPlayerCarDB);
             if (newCar != NULL) {
                 //printf("Created new car record at %p\n", newCar);
-                newCar->frontend = currentCar->frontend;
-                newCar->pvehicle = currentCar->pvehicle;
-                newCar->filterBits = currentCar->filterBits;
+                newCar->FEKey = currentCar->FEKey;
+                newCar->VehicleKey = currentCar->VehicleKey;
+                newCar->FilterBits = currentCar->FilterBits;
                 FECustomizationRecord* customization = CreateNewCustomizationRecord(FEPlayerCarDB);
                 if (customization != NULL) {
                     //printf("Created new customization record at %p\n", customization);
-                    newCar->customization = customization->Handle;
-                    newCar->filterBits = newCar->filterBits & 0xffff0000 | region;
+                    newCar->Customization = customization->Handle;
+                    newCar->FilterBits = newCar->FilterBits & 0xffff0000 | region;
                     customization->mType = GetType(currentCar);
                     (customization->mBluePrint).Type = GetType(currentCar);
                     //printf("Created new car with handle %d, customization handle %d, type %d\n", newCar->handle, customization->Handle, customization->mType);
                     return newCar;
                 }
-                newCar->handle = -1;
+                newCar->Handle = -1;
                 //printf("Failed to create customization record, reverting new car handle to -1\n");
             }
             //printf("Failed to create new car record\n");
@@ -528,7 +548,7 @@ constexpr auto PlayerUsable = 0xF099B6AC;
     bool __fastcall DALFeVehicle__GetCarNameHash(DWORD, DWORD, int* ret, int handle) {
         auto record = GetCarRecordByHandleStatic(handle);
         if (record != NULL) {
-            *ret = FECarRecord__GetNameHash_005079e0(record->frontend);
+            *ret = FECarRecord__GetNameHash_005079e0(record->FEKey);
             return true;
         }
         return false;
@@ -536,8 +556,8 @@ constexpr auto PlayerUsable = 0xF099B6AC;
 
     bool __fastcall DALFeVehicle__GetCarHandleByIndex(DWORD, DWORD, int* ret, int handle, int region) {
         auto record = GetCarRecordByHandleStatic(handle);
-        if (record != NULL && record->handle != -1) { //TODO misses a region check
-            *ret = record->handle;
+        if (record != NULL && record->Handle != -1) { //TODO misses a region check
+            *ret = record->Handle;
             return true;
         }
         return false;
@@ -546,10 +566,10 @@ constexpr auto PlayerUsable = 0xF099B6AC;
     bool __fastcall DALFeVehicle__GetCarKeyByHandle(DWORD, DWORD, int* ret, int handle) {
         auto record = GetCarRecordByHandleStatic(handle);
         if (record != NULL) {
-            if (record->preset != 0 && record->preset != -1) {
-                *ret = record->preset;
+            if (record->PresetKey != 0 && record->PresetKey != -1) {
+                *ret = record->PresetKey;
             }
-            else *ret = record->pvehicle;
+            else *ret = record->VehicleKey;
             return true;
         }
         return false;
@@ -559,7 +579,7 @@ constexpr auto PlayerUsable = 0xF099B6AC;
         auto record = GetCarRecordByHandleStatic(handle);
         if (record != NULL) {
             Attrib::Gen::frontend frontend;
-            Attrib::Gen::frontend::constructor(&frontend, 0, (Attrib::RefSpec*)record->frontend, 0);
+            Attrib::Gen::frontend::constructor(&frontend, 0, (Attrib::RefSpec*)record->FEKey, 0);
             *ret = frontend.mLayoutPtr->Cost;
             Attrib::Instance::destructor((Attrib::Instance*)&frontend);
             return true;
@@ -571,7 +591,7 @@ constexpr auto PlayerUsable = 0xF099B6AC;
         auto record = GetCarRecordByHandleStatic(handle);
         if (record != NULL) {
             Attrib::Gen::pvehicle pvehicle;
-            Attrib::Gen::pvehicle::constructor(&pvehicle, 0, record->pvehicle, 0);
+            Attrib::Gen::pvehicle::constructor(&pvehicle, 0, record->VehicleKey, 0);
             *ret = pvehicle.mLayoutPtr->RacingTier;
             Attrib::Instance::destructor((Attrib::Instance*)&pvehicle);
             return true;

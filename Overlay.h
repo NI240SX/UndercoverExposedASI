@@ -9,6 +9,7 @@
 #include "imgui/imgui_impl_dx9.h"
 #include "imgui/imgui_internal.h"
 #include "imgui/implot.h"
+#include "CarStableEditor.h"
 
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
@@ -39,21 +40,24 @@ namespace Overlay {
 
         // Setup Platform/Renderer backends
 
-        if (CURRENT_GAME_VERSION == UC_1_21) { //i don't know why setting hwnd and pd3dDevice in globals crash this script but they do
-            void* hwnd = *(void**)0x01304e98;
-            IDirect3DDevice9* g_pd3dDevice = *(IDirect3DDevice9**)0x013b3190;
-
-            ImGui_ImplWin32_Init(hwnd);
-            ImGui_ImplDX9_Init(g_pd3dDevice);
-        }
-        else if (CURRENT_GAME_VERSION == UC_1_0) {
-
-            void* hwnd = *(void**)0x00df1df8;
-            IDirect3DDevice9* g_pd3dDevice = *(IDirect3DDevice9**)0x00ea0110;
-
-            ImGui_ImplWin32_Init(hwnd);
-            ImGui_ImplDX9_Init(g_pd3dDevice);
-        }
+        void* hwnd = *utils::getAfterFirst<void**>(15, 0x8b, 0x4e, 0x08, 0x57, 0x8d, 0x54, 0x24, 0x24, 0x89, 0x46, 0x0c, 0x89, 0x4e, 0x10, 0xa1);
+        IDirect3DDevice9* g_pd3dDevice = *utils::getAfterFirst<IDirect3DDevice9**>(17, 0x6a, 0x0c, 0xff, 0xd2, 0x8b, 0x7c, 0x24, 0x28, 0x8b, 0x5c, 0x24, 0x24, 0x6a, 0x00, 0x8b, 0xf0, 0xa1);
+        //if (CURRENT_GAME_VERSION == UC_1_21) { //i don't know why setting hwnd and pd3dDevice in globals crash this script but they do
+        //    void* hwnd = *(void**)0x01304e98;
+        //    IDirect3DDevice9* g_pd3dDevice = *(IDirect3DDevice9**)0x013b3190;
+        //
+        //    ImGui_ImplWin32_Init(hwnd);
+        //    ImGui_ImplDX9_Init(g_pd3dDevice);
+        //}
+        //else if (CURRENT_GAME_VERSION == UC_1_0) {
+        //    void* hwnd = *(void**)0x00df1df8;
+        //    IDirect3DDevice9* g_pd3dDevice = *(IDirect3DDevice9**)0x00ea0110;
+        //
+        //    ImGui_ImplWin32_Init(hwnd);
+        //    ImGui_ImplDX9_Init(g_pd3dDevice);
+        //}
+        ImGui_ImplWin32_Init(hwnd);
+        ImGui_ImplDX9_Init(g_pd3dDevice);
 
     }
 
@@ -64,6 +68,8 @@ namespace Overlay {
     static bool doDemoWindow = false;
     static bool doSunAndSkyWindow = false;
     static bool doAttribEditor = false;
+    static bool doCarStableEditor = false;
+    static bool doHasher = false;
 
     void ImGuiFrame() {
 
@@ -86,11 +92,13 @@ namespace Overlay {
 
                 ImGui::Text("Ctrl+Delete to hide these overlays");
                 if (Settings::tests) ImGui::Checkbox("Show ImGui Demo", &doDemoWindow);
-                if (Settings::tests) ImGui::Checkbox("Show SunAndSky editor", &doSunAndSkyWindow);
-                if (Settings::tests) ImGui::Checkbox("Show Attrib editor", &doAttribEditor);
+                if (theSunAndSky) ImGui::Checkbox("Show SunAndSky editor", &doSunAndSkyWindow);
+                if (Attrib::DatabasePrivate) ImGui::Checkbox("Show Attrib editor", &doAttribEditor);
+                if (*UserProfile_Player1) ImGui::Checkbox("Show car stable editor", &doCarStableEditor);
+                if (getBinHash && getVltHash) ImGui::Checkbox("Show hasher", &doHasher);
 #if !LITEVERSION
 
-                if (*(DWORD*)DebugVehicleSelection != NULL) {
+                if (DebugVehicleSelection && *(DWORD*)DebugVehicleSelection != NULL) {
                     int count = (UINT)(*(UINT*)(*(DWORD*)DebugVehicleSelection + 0x20) - *(UINT*)(*(DWORD*)DebugVehicleSelection + 0x1c) >> 2);
                     auto piVar1 = (int*)(*(DWORD*)DebugVehicleSelection + 0x1c);
                     auto current = (int*)(*(DWORD*)DebugVehicleSelection + 0x18);
@@ -121,7 +129,7 @@ namespace Overlay {
                 //if (UserProfile_Player1 != NULL) ImGui::Text("Current camera: %d", *(ePlayerSettingsCameras*)(*UserProfile_Player1 + 0x4d5f0 + 0x7c + 0x20));
                 //std::to_string(*(ePlayerSettingsCameras*)(*UserProfile_Player1 + 0x4d5f0 + 0x7c + 0x20))
 
-                if (Settings::tests && *FECarHeaven != NULL && CURRENT_GAME_VERSION == UC_1_21) {
+                if (Settings::tests && FECarHeaven && *FECarHeaven != NULL && CURRENT_GAME_VERSION == UC_1_21) {
                     //float width = ImGui::CalcItemWidth();
                     static char presetRideName[64];
                     ImGui::SetNextItemWidth(width);
@@ -352,6 +360,23 @@ namespace Overlay {
             AttribEditor::ShowAttribEditor(&doAttribEditor);
         }
 
+        if (doCarStableEditor) {
+            CarStableEditor::ShowCarStableEditor(&doCarStableEditor);
+        }
+
+        if (doHasher) {
+            if (ImGui::Begin("Hasher", &doHasher)) {
+                static char buf[128];
+                ImGui::InputText("Input", buf, sizeof(buf));
+                static char bin[12], vlt[12];
+                snprintf(bin, sizeof(bin), "0x%08X", getBinHash(buf));
+                snprintf(vlt, sizeof(vlt), "0x%08X", getVltHash(buf));
+                ImGui::InputText("BIN hash", bin, sizeof(bin), ImGuiInputTextFlags_ReadOnly);
+                ImGui::InputText("VLT hash", vlt, sizeof(vlt), ImGuiInputTextFlags_ReadOnly);
+            }
+            ImGui::End();
+        }
+
 
         if (Settings::tests) ucetesting::imGuiStuff::ImGuiFrame();
 #endif
@@ -383,7 +408,7 @@ namespace Overlay {
     auto WndProcHookDest = (bool(__cdecl*)(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam))0x0;// 072b340;
     bool __cdecl WndProcHook(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
-        if (ImGui_ImplWin32_WndProcHandler(hWnd, msg, wParam, lParam))
+        if (Settings::ShowOverlay && ImGui_ImplWin32_WndProcHandler(hWnd, msg, wParam, lParam))
             return true;
 
         return WndProcHookDest(hWnd, msg, wParam, lParam);
@@ -413,7 +438,7 @@ namespace Overlay {
 
         ImGuiIO& io = ImGui::GetIO(); (void)io;
 
-        if ((io.WantCaptureMouse //|| io.WantCaptureKeyboard
+        if (Settings::ShowOverlay && (io.WantCaptureMouse //|| io.WantCaptureKeyboard
             ) && SUCCEEDED(hr))
         {
             ZeroMemory(data, size);

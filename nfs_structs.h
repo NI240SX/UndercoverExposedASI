@@ -41,9 +41,13 @@ struct bList {
     struct bNode HeadNode; /* //bNode */
 };
 template <typename t>
-struct bTList : bList {};
+struct bTList {
+    struct bTNode<t> HeadNode; /* //bNode */
+};
 template <typename t>
-struct bPList : bList {};
+struct bPList {
+    struct bTNode<t> HeadNode; /* //bNode */
+};
 
 enum bChunkID {
     BCHUNK_NULL = 0x00000000,
@@ -1907,6 +1911,37 @@ enum AttribTypes {
 
 };
 
+enum HudFeaturesFlags {
+    kTachometer = 1,
+    kRVM = 2,
+    kNitrous = 4,
+    kSpeedbreakerMeter = 8,
+    kRadarDetector = 16,
+    kRaceOverMessage = 32,
+    kGenericMessage = 64,
+    kAutoSaveIcon = 128,
+    kRaceInformation = 256,
+    kPursuitInformation = 512,
+    kDistanceInformation = 1024,
+    kStylePoints = 2048,
+    kCopsAndRobbers = 4096,
+    kLeaderboard = 8192,
+    kMissionLeaderboard = 16384,
+    kFadeToBlack = 32768,
+    kTimeExtension = 65536,
+    kWrongWay = 131072,
+    kMinimap = 262144,
+    kEventZone = 524288,
+    k321Go = 1048576,
+    kSplitTime = 2097152,
+    kHeatMeter = 4194304,
+    kDamageMeter = 8388608,
+    kLevelupFlasher = 16777216,
+    kXPCelebrationFlasher = 33554432,
+    kInfractions = 67108864,
+    kCellphone = 134217728,
+    kMaxHudElements = 268435456
+};
 
 struct bChunk {
     bChunkID ID; /* //T_UINT4 */
@@ -1959,6 +1994,81 @@ enum FECarShaperRigID {
     FECarShaperRigCustomization
 };
 
+namespace VehicleFX {
+    enum ID {
+        LIGHT_NONE = 0,
+        LIGHT_LHEAD = 1,
+        LIGHT_RHEAD = 2,
+        LIGHT_CHEAD = 4,
+        LIGHT_HEADLIGHTS = 7,
+        LIGHT_LBRAKE = 8,
+        LIGHT_RBRAKE = 16,
+        LIGHT_CBRAKE = 32,
+        LIGHT_BRAKELIGHTS = 56,
+        LIGHT_LREVERSE = 64,
+        LIGHT_RREVERSE = 128,
+        LIGHT_REVERSE = 192,
+        LIGHT_LRSIGNAL = 256,
+        LIGHT_RRSIGNAL = 512,
+        LIGHT_LFSIGNAL = 1024,
+        LIGHT_LSIGNAL = 1280,
+        LIGHT_RFSIGNAL = 2048,
+        LIGHT_RSIGNAL = 2560,
+        LIGHT_HAZARDS = 3840,
+        LIGHT_COPRED = 4096,
+        LIGHT_COPBLUE = 8192,
+        LIGHT_COPWHITE = 16384,
+        LIGHT_COPORANGE = 32768,
+        LIGHT_COPS = 61440
+    };
+}
+enum DriverStyle {
+    STYLE_RACING = 0,
+    STYLE_DRAG = 1,
+    STYLE_DRIFT = 2,
+    STYLE_HIGH_SPEED = 3,
+    STYLE_TRAFFIC = 4
+};
+enum PhysicsMode {
+    PHYSICS_MODE_INACTIVE = 0,
+    PHYSICS_MODE_SIMULATED = 1,
+    PHYSICS_MODE_ONLINE_INTERPROLATED = 2,
+    PHYSICS_MODE_SIMPLE = 3
+};
+enum DriverClass {
+    DRIVER_HUMAN = 0,
+    DRIVER_TRAFFIC = 1,
+    DRIVER_COP = 2,
+    DRIVER_RACER = 3,
+    DRIVER_NONE = 4,
+    DRIVER_NIS = 5,
+    DRIVER_REMOTE = 6,
+    DRIVER_REMOTE_RACER = 7,
+    DRIVER_GHOST = 8,
+    DRIVER_MAX = 9
+};
+enum AIDriverSubclass {
+    AIDRIVER_RACER = 0,
+    AIDRIVER_ALLY = 1,
+    AIDRIVER_THUG = 2,
+    AIDRIVER_BOSS = 3,
+    AIDRIVER_MAX = 4,
+    AIDRIVER_INVALID = 255
+};
+enum DriverAidType {
+    DRIVER_AID_FIRST = 0,
+    TRACTION_CONTROL = 0,
+    ANTI_BRAKE_LOCK = 1,
+    STABILITY_MANAGEMENT = 2,
+    DRIFT_STEERING_ASSIST = 3,
+    DRIFT_GLUE_TO_ROAD = 4,
+    DRIFT_DYNAMIC_BRAKE = 5,
+    DRIFT_SPEED_CONTROL = 6,
+    RACELINE_ASSIST = 7,
+    BRAKING_ASSIST = 8,
+    DRIVER_AID_LAST = 8,
+    DRIVER_AID_NUMBER = 9
+};
 
 struct FETreeDataNode {
     DWORD vftable;
@@ -1979,16 +2089,16 @@ struct FETreeDataNode {
 //DWORD FETreeDataNode_vftable;
 
 struct FECarRecord {
-    DWORD handle; //-1 uninitialized, 0-329 or preset
-    DWORD frontend;
-    DWORD pvehicle;
-    DWORD preset; //can be zero if stock car or career
-    DWORD filterBits; //00010001 america 00020001 europe 00040001 japan
-    uint8_t customization;
-    uint8_t careerHandle;
-    uint8_t isPresetSkin;
+    DWORD Handle; //-1 uninitialized, 0-329 or preset
+    DWORD FEKey; //frontend
+    DWORD VehicleKey; //pvehicle 
+    DWORD PresetKey; //can be zero if stock car or career
+    DWORD FilterBits; //00010001 america 00020001 europe 00040001 japan
+    uint8_t Customization;
+    uint8_t CareerHandle;
+    uint8_t IsPresetSkin;
     uint8_t padding;
-    uint8_t isPinkSlip;
+    uint8_t IsPinkSlip;
     uint8_t pad1;
     uint8_t pad2;
     uint8_t pad3;
@@ -2054,10 +2164,10 @@ struct VehicleCustomizations {
 
     short GUID[5]; /* // */
     int creatorId; /* //T_UINT4 */
-    byte creatorName[32]; /* // */
+    char creatorName[32]; /* // */
     int shareNumber; /* //T_UINT4 */
     struct InstalledPart InstalledParts[115]; /* // */
-    byte customPaintsValid[12]; /* // */
+    bool customPaintsValid[12]; /* // */
     struct CarPaintRecordPacked customPaints[12]; /* // */
     byte partBaseMaterials[12]; /* // */
     enum BluePrintType bluePrintType; /* //BluePrintType */
@@ -2099,7 +2209,7 @@ struct FECustomizationRecord {
     struct Physics::Tunings Tunings[3]; /* // */
     enum eCustomTuningType ActiveTuning; /* //eCustomTuningType */
     int Preset; /* //T_INT4 */
-    byte Handle; /* //T_UCHAR */
+    char Handle; /* //T_UCHAR */
     int mType; /* //T_INT4 */
     struct FEPaintSV mPaint[12]; /* // */
     enum eOnlineBlueprintType mOnlineType; /* //eOnlineBlueprintType */
@@ -3722,6 +3832,231 @@ struct AptAuxFontFactory : EA::aptaux::runtime::IFontFactory {
     int mNumFonts; /* //T_INT4 */
     AptAuxFont* mAptAuxFonts[16]; /* // */
 };
+
+
+
+//FEPlayerCarDB
+enum FEPlayerCarDBFilterBits {
+    FE_CAR_FILTER_LIST_STOCK = 1,
+    FE_CAR_FILTER_LIST_CUSTOMIZABLE = 2,
+    FE_CAR_FILTER_LIST_SHARED = 4,
+    FE_CAR_FILTER_LIST_BONUS = 8,
+    FE_CAR_FILTER_LIST_PRESET = 16,
+    FE_CAR_FILTER_LIST_PULC = 32,
+    FE_CAR_FILTER_LIST_MYCARS = 64,
+    FE_CAR_FILTER_LIST_DEBUG = 128,
+    FE_CAR_FILTER_LIST_MAX = 128,
+    FE_CAR_FILTER_AWARDED = 256,
+    FE_CAR_FILTER_LIST_MASK = 65535,
+    FE_CAR_FILTER_REGION_AMERICA = 65536,
+    FE_CAR_FILTER_REGION_MIN = 65536,
+    FE_CAR_FILTER_REGION_EUROPE = 131072,
+    FE_CAR_FILTER_REGION_JAPAN = 262144,
+    FE_CAR_FILTER_REGION_DEBUG = 524288,
+    FE_CAR_FILTER_REGION_MAX = 524288,
+    FE_CAR_FILTER_REGION_ALL = 983040,
+    FE_CAR_FILTER_REGION_MASK = 4294901760
+};
+struct FEImpoundData {
+    byte mMaxBusted; /* //T_UCHAR */
+    byte mTimesBusted; /* //T_CHAR */
+    short Pad1; /* //T_SHORT */
+};
+struct FEInfractionsData {
+    unsigned short Speeding; /* //T_USHORT */
+    unsigned short Racing; /* //T_USHORT */
+    unsigned short Reckless; /* //T_USHORT */
+    unsigned short Assault; /* //T_USHORT */
+    unsigned short HitAndRun; /* //T_USHORT */
+    unsigned short Damage; /* //T_USHORT */
+    unsigned short Resist; /* //T_USHORT */
+    unsigned short OffRoad; /* //T_USHORT */
+};
+struct FECareerRecord {
+    char Handle; /* //T_UCHAR */
+    FEImpoundData TheImpoundData; /* //FEImpoundData */
+    float VehicleHeat; /* //T_REAL32 */
+    byte HasNeverBeenInHub; /* //T_BOOL08 */
+    int Bounty; /* //T_UINT4 */
+    short NumEvadedPursuits; /* //T_USHORT */
+    short NumBustedPursuits; /* //T_USHORT */
+    float DamageLevel; /* //T_REAL32 */
+    int DamageCost; /* //T_INT4 */
+    FEInfractionsData UnservedInfractions; /* //FEInfractionsData */
+    FEInfractionsData ServedInfractions; /* //FEInfractionsData */
+};
+struct FECarPartRecord {
+    int mValue; /* //T_UINT4 */
+    short mNextElement; /* //T_USHORT */
+    unsigned short mKit : 14;
+    unsigned short mCarbon : 1;
+    unsigned short mDLC : 1;
+    int unknown;
+};
+struct FELinkedPool_FECarPartRecord{
+    FECarPartRecord mPool[9500]; /* // */
+};
+
+struct FEPlayerCarDB {
+    FECarRecord CarTable[330]; /* // */
+    FECustomizationRecord Customizations[70]; /* // */
+    FECareerRecord CareerRecords[70]; /* // */
+    FELinkedPool_FECarPartRecord CarParts; /* //FELinkedPool<FECarPartRecord,unsigned int,unsigned short,9500,-1,65535> */
+    int SoldHistoryBounty; /* //T_UINT4 */
+    short SoldHistoryNumEvadedPursuits; /* //T_USHORT */
+    short SoldHistoryNumBustedPursuits; /* //T_USHORT */
+    FEInfractionsData SoldHistoryUnservedInfractions; /* //FEInfractionsData */
+    FEInfractionsData SoldHistoryServedInfractions; /* //FEInfractionsData */
+    int LastAwardedKingCarHistoryCarHandle; /* //T_UINT4 */
+    enum BluePrintType LastAwardedKingCarHistoryCarMode; /* //BluePrintType */
+    byte mInitializingCarStable; /* //T_BOOL08 */
+    int mQuickRaceCarHandle; /* //T_UINT4 */
+};
+
+
+
+typedef void IVehicle_;
+namespace IVehicle {
+    struct vftable {
+        void* (__fastcall* vector_deleting_destructor)(IVehicle_* this_, DWORD edx, UINT);
+        void* (__fastcall* GetSimable)(IVehicle_* this_); //ISimable*
+        void* (__fastcall* GetSimable_1)(IVehicle_* this_); //ISimable*
+        bVector3* (__fastcall* GetPosition)(IVehicle_* this_);
+        void(__fastcall* SetBehaviorOverride)(IVehicle_* this_, DWORD edx, DWORD, DWORD);
+        void(__fastcall* RemoveBehaviorOverride)(IVehicle_* this_, DWORD edx, DWORD);
+        void(__fastcall* CommitBehaviorOverrides)(IVehicle_* this_);
+        void(__fastcall* ReleaseBehaviorAudio)(IVehicle_* this_);
+        void(__fastcall* SetStaging)(IVehicle_* this_, DWORD edx, bool);
+        bool(__fastcall* IsStaging)(IVehicle_* this_);
+        void(__fastcall* Launch)(IVehicle_* this_);
+        float(__fastcall* GetPerfectLaunch)(IVehicle_* this_);
+        void(__fastcall* SetDriverStyle)(IVehicle_* this_, DWORD edx, enum DriverStyle);
+        DriverStyle(__fastcall* GetDriverStyle)(IVehicle_* this_);
+        void(__fastcall* SetPhysicsMode)(IVehicle_* this_, DWORD edx, enum PhysicsMode);
+        PhysicsMode(__fastcall* GetPhysicsMode)(IVehicle_* this_);
+        void(__fastcall* SetDraftZoneModifier)(IVehicle_* this_, DWORD edx, float);
+        float(__fastcall* GetDraftZoneModifier)(IVehicle_* this_);
+        int(__fastcall* GetModelType)(IVehicle_* this_);
+        void* (__fastcall* GetWPos)(IVehicle_* this_); //WWorldPos*
+        void* (__fastcall* GetWPos_1)(IVehicle_* this_); //WWorldPos*
+        bool(__fastcall* IsSpooled)(IVehicle_* this_);
+        bool(__fastcall* IsLowRez)(IVehicle_* this_);
+        bool(__fastcall* IsPhysicsOnly)(IVehicle_* this_);
+        DWORD* (__fastcall* GetVehicleClass)(IVehicle_* this_);
+        Attrib::Gen::pvehicle* (__fastcall* GetVehicleAttributes)(IVehicle_* this_);
+        char* (__fastcall* GetVehicleName)(IVehicle_* this_);
+        UINT(__fastcall* GetVehicleKey)(IVehicle_* this_);
+        UINT(__fastcall* GetPresetKey)(IVehicle_* this_);
+        UINT(__fastcall* GetStockVehicleKey)(IVehicle_* this_);
+        void(__fastcall* SetDriverClass)(IVehicle_* this_, DWORD edx, enum DriverClass);
+        DriverClass(__fastcall* GetDriverClass)(IVehicle_* this_);
+        void(__fastcall* SetAIDriverSubclass)(IVehicle_* this_, DWORD edx, enum AIDriverSubclass);
+        enum AIDriverSubclass (__fastcall* GetAIDriverSubclass)(IVehicle_* this_);
+        bool(__fastcall* IsLoading)(IVehicle_* this_);
+        float(__fastcall* GetOffscreenTime)(IVehicle_* this_);
+        float(__fastcall* GetOnScreenTime)(IVehicle_* this_);
+        bool(__fastcall* SetVehicleOnGround)(IVehicle_* this_, DWORD edx, bVector3*, bVector3*, bool);
+        void(__fastcall* ForceStopOn)(IVehicle_* this_, DWORD edx, char);
+        void(__fastcall* ForceStopOff)(IVehicle_* this_, DWORD edx, char);
+        char(__fastcall* GetForceStop)(IVehicle_* this_);
+        bool(__fastcall* InShock)(IVehicle_* this_);
+        bool(__fastcall* IsDestroyed)(IVehicle_* this_);
+        void(__fastcall* Activate)(IVehicle_* this_);
+        void(__fastcall* Deactivate)(IVehicle_* this_);
+        bool(__fastcall* IsActive)(IVehicle_* this_);
+        float(__fastcall* GetSpeedometer)(IVehicle_* this_);
+        double(__fastcall* GetSpeed)(IVehicle_* this_);
+        void(__fastcall* SetSpeed)(IVehicle_* this_, DWORD edx, float);
+        void(__fastcall* SetVelocity)(IVehicle_* this_, DWORD edx, float, float, float);
+        float(__fastcall* GetAbsoluteSpeed)(IVehicle_* this_);
+        bool(__fastcall* IsGlareOn)(IVehicle_* this_, DWORD edx, enum VehicleFX::ID);
+        void(__fastcall* GlareOn)(IVehicle_* this_, DWORD edx, enum VehicleFX::ID);
+        void(__fastcall* GlareOff)(IVehicle_* this_, DWORD edx, enum VehicleFX::ID);
+        bool(__fastcall* IsCollidingWithSoftBarrier)(IVehicle_* this_);
+        void* (__fastcall* GetAIVehiclePtr)(IVehicle_* this_); //IVehicleAI*
+        float(__fastcall* GetSlipAngle)(IVehicle_* this_);
+        bVector3* (__fastcall* GetLocalVelocity)(IVehicle_* this_);
+        void(__fastcall* ComputeHeading)(IVehicle_* this_, DWORD edx, bVector3*);
+        bool(__fastcall* IsAnimating)(IVehicle_* this_);
+        void(__fastcall* SetAnimating)(IVehicle_* this_, DWORD edx, bool);
+        bool(__fastcall* IsOffWorld)(IVehicle_* this_);
+        void(__fastcall* SignalTeleportToRemoteMachines)(IVehicle_* this_);
+        VehicleCustomizations* (__fastcall* GetCustomizations)(IVehicle_* this_);
+        void(__fastcall* SetCustomizations)(IVehicle_* this_, DWORD edx, struct VehicleCustomizations*);
+        Physics::Tunings* (__fastcall* GetTunings)(IVehicle_* this_);
+        void(__fastcall* SetTunings)(IVehicle_* this_, DWORD edx, Physics::Tunings*);
+        bool(__fastcall* GetPerformance)(IVehicle_* this_, DWORD edx, void*); //Physics::Info::HAT
+        bool(__fastcall* GetPerformance_1)(IVehicle_* this_, DWORD edx, void*); //Physics::Info::CorrectedPerformance
+        char* (__fastcall* GetCacheName)(IVehicle_* this_);
+        bool(__fastcall* GetDynamicData)(IVehicle_* this_, DWORD edx, void*, void*); //class EventSequencer::System const *,struct EventSys::DynamicData *
+        bool(__fastcall* IsDriverAidOn)(IVehicle_* this_, DWORD edx, enum DriverAidType);
+        void(__fastcall* SetDriverAidLevel)(IVehicle_* this_, DWORD edx, enum DriverAidType, int);
+        int(__fastcall* GetDriverAidLevel)(IVehicle_* this_, DWORD edx, enum DriverAidType);
+        int(__fastcall* GetDriverAidMaxLevel)(IVehicle_* this_, DWORD edx, enum DriverAidType);
+        void(__fastcall* DisableDriverAidTemporarilyAll)(IVehicle_* this_);
+        void(__fastcall* DisableDriverAidTemporarily)(IVehicle_* this_, DWORD edx, enum DriverAidType);
+        void(__fastcall* ReenableDriverAidAll)(IVehicle_* this_);
+        void(__fastcall* ReenableDriverAid)(IVehicle_* this_, DWORD edx, enum DriverAidType);
+        void* (__fastcall* SpawnPart)(IVehicle_* this_, DWORD edx, DWORD, DWORD, DWORD); //ISimable*
+        void(__fastcall* HidePart)(IVehicle_* this_, DWORD edx, DWORD);
+        void(__fastcall* ResetPart)(IVehicle_* this_, DWORD edx, DWORD);
+        void(__fastcall* FlashHeadlights)(IVehicle_* this_, DWORD edx, UINT);
+        bool(__fastcall* CanFlashHeadlights)(IVehicle_* this_);
+    };
+}
+
+
+typedef void IAttachmentSystem_;
+namespace IAttachmentSystem {
+    struct vftable {
+        void* (__fastcall* vector_deleting_destructor)(IAttachmentSystem_* this_, DWORD edx, UINT);
+        int(__fastcall* GetID)(IAttachmentSystem_* this_);
+        void(__fastcall* Update)(IAttachmentSystem_* this_, DWORD edx, struct bMatrix4*, float, enum UpdateMode*);
+        bool(__fastcall* Load)(IAttachmentSystem_* this_);
+        bool(__fastcall* IsLoaded)(IAttachmentSystem_* this_);
+        void(__fastcall* OnResetVehiclePosition)(IAttachmentSystem_* this_);
+        UINT(__fastcall* GetChangedFrame)(IAttachmentSystem_* this_, DWORD edx, void*); //AttachBody*
+        void* (__fastcall* GetModelFFD)(IAttachmentSystem_* this_, DWORD edx, int); //return AttachBody*
+        void* (__fastcall* GetModelPartInfo)(IAttachmentSystem_* this_, DWORD edx, int); //return AttachPartInfo*
+        int(__fastcall* GetModelTransform)(IAttachmentSystem_* this_, DWORD edx, int, struct bMatrix4*);
+        bool(__fastcall* IsBodyDetachedForModel)(IAttachmentSystem_* this_, DWORD edx, int);
+        bool(__fastcall* HasPartDetachmentOccurred)(IAttachmentSystem_* this_);
+        void(__fastcall* SetPartDetachmentHandled)(IAttachmentSystem_* this_);
+        void(__fastcall* SetCarDoorOpenPercent)(IAttachmentSystem_* this_, DWORD edx, int, float); //enum NISDoorsomething
+        void(__fastcall* ClearPartPositionOverride)(IAttachmentSystem_* this_);
+        void(__fastcall* SetPaused)(IAttachmentSystem_* this_, DWORD edx, bool);
+        void(__fastcall* StartPlayback)(IAttachmentSystem_* this_);
+        void(__fastcall* StopPlayback)(IAttachmentSystem_* this_);
+        void(__fastcall* ReplayReset)(IAttachmentSystem_* this_);
+        bool(__fastcall* IsPlayback)(IAttachmentSystem_* this_);
+        int(__fastcall* ApplySavedGameData)(IAttachmentSystem_* this_, DWORD edx, char*, int, int, UINT);
+        int(__fastcall* GetSavedGameData)(IAttachmentSystem_* this_, DWORD edx, char*, int, int, UINT);
+        int(__fastcall* ApplyData)(IAttachmentSystem_* this_, DWORD edx, char*, int);
+        int(__fastcall* GetData)(IAttachmentSystem_* this_, DWORD edx, char*, int);
+        int(__fastcall* PostLoadRequest)(IAttachmentSystem_* this_, DWORD edx, int(__fastcall*)(IAttachmentSystem_* this_, DWORD edx, void*), void*);
+        int(__fastcall* AttachTransform)(IAttachmentSystem_* this_, DWORD edx, struct bMatrix4*);
+        void(__fastcall* GetTransform)(IAttachmentSystem_* this_, DWORD edx, int, struct bMatrix4*);
+        void(__fastcall* InitMarker)(IAttachmentSystem_* this_, DWORD edx, UINT, struct bMatrix4*, bool, int*, void*); //AttachTParamArray
+        void(__fastcall* InitMarkerInstance)(IAttachmentSystem_* this_, DWORD edx, bool, int*);
+        bool(__fastcall* GetMarkerTransform)(IAttachmentSystem_* this_, DWORD edx, UINT, struct bMatrix4*, bool, int, void*, int); //AttachTParamArray, enum TransformSpace
+        bool(__fastcall* GetMarkerOriginalTransform)(IAttachmentSystem_* this_, DWORD edx, UINT, struct bMatrix4*, int);
+        bool(__fastcall* GetMarkerOriginalTransform_1)(IAttachmentSystem_* this_, DWORD edx, UINT, struct bMatrix4*, int);
+        void(__fastcall* ClearMarkers)(IAttachmentSystem_* this_);
+        float(__fastcall* GetDamageAmountForSlot)(IAttachmentSystem_* this_, DWORD edx, int);
+        bool(__fastcall* IsPartLoose)(IAttachmentSystem_* this_, DWORD edx, int);
+        float(__fastcall* GetCarDamageValue)(IAttachmentSystem_* this_);
+        void* (__fastcall* GetDamageInfo)(IAttachmentSystem_* this_, DWORD edx, int); //return AttachDamageInfo
+        UINT(__fastcall* LastChanged)(IAttachmentSystem_* this_, DWORD edx, void*); //AttachBody*
+        bool(__fastcall* GetCollisionGeometryBB)(IAttachmentSystem_* this_, DWORD edx, bVector3*, bVector3*);
+        void(__fastcall* SetDamageDisabled)(IAttachmentSystem_* this_, DWORD edx, bool);
+        bool(__fastcall* IsTotalledInRoll)(IAttachmentSystem_* this_);
+        char* (__fastcall* GetCarName)(IAttachmentSystem_* this_);
+        void(__fastcall* SetCreateSkinInfoCallbackPointer)(IAttachmentSystem_* this_, DWORD edx, void*); //CreateSkinInfoDone_Callback_Param
+        UINT(__fastcall* GetResourceSize)(IAttachmentSystem_* this_);
+        void(__fastcall* MarkerInitDone)(IAttachmentSystem_* this_);
+        void(__fastcall* ResetDamage)(IAttachmentSystem_* this_);
+    };
+}
 
 
 
